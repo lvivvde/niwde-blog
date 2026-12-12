@@ -3,7 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../site.config';
 ---
 <BaseLayout title="关于 · Niwde" description="Niwde 的个人技术笔记。">
-  <header class="page-header"><h1>关于</h1></header>
+  <header class="page-header">
+    <img src="/favicon.svg?v=cactus-1" width="52" height="52" alt="" />
+    <h1>关于 Niwde</h1>
+  </header>
   <div class="prose">
     <p>我是 Niwde，做游戏后端开发，主要使用 C++ 和 Lua。</p>
     <p>这里记录游戏服务端、AI 辅助开发、项目实验与学习笔记，方便自己回查。</p>
@@ -12,4 +15,7 @@ import { siteConfig } from '../site.config';
     <p class="copyright">文章与原创图片保留所有权利。</p>
   </div>
 </BaseLayout>
-<style>.copyright { color: var(--text-soft); font-size: .8rem; }</style>
+<style>
+  .page-header { display: flex; align-items: center; gap: 1rem; }
+  .copyright { color: var(--text-soft); font-size: .88rem; }
+</style>

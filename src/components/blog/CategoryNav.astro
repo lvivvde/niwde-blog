@@ -1,14 +1,35 @@
 ---
-import { BLOG_CATEGORIES } from '../../categories';
-interface Props { current?: string; }
-const { current } = Astro.props;
+import { BLOG_CATEGORIES, getCategoryFromEntryId, getCategoryPath } from '../../categories';
+import { tagUrl, type Post } from '../../lib/postPresentation';
+import Icon from '../Icon.astro';
+interface Props { posts: Post[]; }
+const { posts } = Astro.props;
+const tags = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of new Set(post.data.tags)) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+}
+const orderedTags = Array.from(tags).sort((a, b) => b[1] - a[1]);
 ---
-<nav class="category-nav" aria-label="文章分类" data-pagefind-ignore>
-  <a href="/blog/" aria-current={!current ? 'page' : undefined}>全部</a>
-  {BLOG_CATEGORIES.map((category) => <a href={`/categories/${category.slug}/`} aria-current={current === category.name ? 'page' : undefined}>{category.name}</a>)}
+<nav aria-label="分类与标签">
+  <h2><Icon name="folder" size={15} />分类</h2>
+  <div class="categories">
+    {BLOG_CATEGORIES.map(({ name }) =>
+      <a href={getCategoryPath(name)} aria-current={Astro.url.pathname === getCategoryPath(name) ? 'page' : undefined}>
+        {name}<span>{posts.filter((post) => getCategoryFromEntryId(post.id).name === name).length}</span>
+      </a>
+    )}
+  </div>
+  <h2><Icon name="tag" size={15} />标签</h2>
+  <div class="tags">
+    {orderedTags.map(([tag, count]) => <a href={tagUrl(tag)} data-tag={tag}>{tag}<span>{count}</span></a>)}
+  </div>
 </nav>
 <style>
-  .category-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1.25rem; font-size: .8rem; }
-  a { color: var(--text-soft); text-decoration: none; }
-  a:hover, a[aria-current] { color: var(--accent-strong); text-decoration: underline; text-underline-offset: .35em; }
+  nav { padding: .35rem .25rem; }
+  h2 { display: flex; align-items: center; gap: .4rem; font-size: .875rem; font-weight: 650; }
+  .categories, .tags { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .categories { margin-bottom: 1.75rem; }
+  a { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; padding: .16rem .5rem; font-size: .8rem; color: var(--text-soft); text-decoration: none; border: 1px solid var(--border); border-radius: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+  a:hover, a[aria-current] { border-color: var(--current); background: var(--current-bg); color: var(--current); }
+  span { font-size: .72rem; font-variant-numeric: tabular-nums; font-weight: 600; background: var(--code); padding: 0 .23rem; border-radius: 10px; }
 </style>

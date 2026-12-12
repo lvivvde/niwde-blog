@@ -20,18 +20,23 @@ npm run build
 npm run preview
 ```
 
-首页按时间列出文章，并提供项目和资料入口。文章归档、分类、项目、资料、关于与课程页面统一输出到 `dist/`。页面使用 `noindex`，供持有链接的访客访问。发布步骤见 [部署说明](deploy/README.md)。
+首页展示最新三篇文章，并提供项目和资料入口。文章归档、分类、项目、资料、关于与课程页面统一输出到 `dist/`。页面使用 `noindex`，供持有链接的访客访问。发布步骤见 [部署说明](deploy/README.md)。
 
 ## 页面与样式
 
-布局参考 [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus)，字体参考 [AstroPaper](https://github.com/satnaing/astro-paper)。Google Sans Code 随站点本地提供，中文使用系统字体回退；字体许可证位于 `src/assets/fonts/google-sans-code-LICENSE.txt`。
+页面由 Astro 渲染，视觉参考 [OINK 的 Paper 预设](https://oink.pgsty.com/zh/docs/customize/brand/) 和[博客布局](https://oink.pgsty.com/zh/blog/)。站点保留原有的 Markdown、MDX、Pagefind 和静态部署流程。中文使用系统字体，西文正文使用 IBM Plex Sans，站名字标使用 Chakra Petch，代码保留 Google Sans Code。字体全部由站点本地提供，许可文件见 `public/licenses/`。
+
+- 归档可切换卡片和紧凑列表，点击标签可筛选文章。左栏用于切换文章，右栏在列表页显示分类和标签，在长文页显示当前大纲。窄屏时两栏收起到顶部。
+- 按 `/` 或 `Ctrl/⌘ + K` 打开搜索，按 `Esc` 关闭。Pagefind 索引在构建时生成，搜索功能请用 `npm run build` 和 `npm run preview` 验证。
+- 新文章可选填 `heroImage`，例如 `heroImage: "./cover.webp"`。没有配图时卡片自动显示山景，正文从标题开始。首页与少数课程笔记使用[定制插图](src/assets/illustrations/README.md)。
 
 ```text
 src/
 ├── site.config.ts          # 名称、描述、导航和个人链接
 ├── data/                   # 项目与资料，首页和独立页面共用
 ├── lib/posts.ts            # 公开文章、日期排序和重复 URL 检查
-├── layouts/                # 通用文档布局与文章布局
+├── lib/postPresentation.ts # 配图、导航短标题和阅读时长
+├── layouts/                # 通用布局、三栏阅读布局与文章布局
 ├── components/layout/      # 导航、页脚与主题切换
 ├── components/blog/        # 文章列表、分类导航和目录
 └── styles/                 # 主题变量、全局基础样式、正文排版

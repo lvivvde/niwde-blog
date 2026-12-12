@@ -1,6 +1,6 @@
 ---
 import { type CollectionEntry, render } from 'astro:content';
-import { getCategoryFromEntryId, getPostSlug } from '../../categories';
+import { getPostSlug } from '../../categories';
 import { getPublishedPosts } from '../../lib/posts';
 import BlogPost from '../../layouts/BlogPost.astro';
 
@@ -17,6 +17,6 @@ const post = Astro.props;
 const { Content, headings } = await render(post);
 ---
 
-<BlogPost {...post.data} category={getCategoryFromEntryId(post.id).name} headings={headings}>
+<BlogPost post={post} headings={headings}>
 	<Content />
 </BlogPost>

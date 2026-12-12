@@ -6,11 +6,11 @@ export const siteConfig = {
 	origin: deployment.origin,
 	github: 'https://github.com/lvivvde',
 	navigation: [
-		{ label: '首页', href: '/' },
-		{ label: '文章', href: '/blog/' },
-		{ label: '分类', href: '/categories/' },
-		{ label: '项目', href: '/projects/' },
-		{ label: '资料', href: '/resources/' },
-		{ label: '关于', href: '/about/' },
+		{ label: '首页', href: '/', icon: 'home' },
+		{ label: '文章', href: '/blog/', icon: 'book' },
+		{ label: '分类', href: '/categories/', icon: 'stack' },
+		{ label: '项目', href: '/projects/', icon: 'cube' },
+		{ label: '资料', href: '/resources/', icon: 'layers' },
+		{ label: '关于', href: '/about/', icon: 'person' },
 	],
 } as const;

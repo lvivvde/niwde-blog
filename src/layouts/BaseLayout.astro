@@ -10,9 +10,10 @@ interface Props {
 	description?: string;
 	image?: ImageMetadata;
 	wide?: boolean;
+	full?: boolean;
 }
 
-const { title, description = siteConfig.description, image, wide = false } = Astro.props;
+const { title, description = siteConfig.description, image, wide = false, full = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -21,7 +22,7 @@ const { title, description = siteConfig.description, image, wide = false } = Ast
 	<body>
 		<a class="skip-link" href="#main-content">跳到正文</a>
 		<Header />
-		<main id="main-content" tabindex="-1" class:list={['site-main', { 'site-main--wide': wide }]} data-pagefind-body><slot /></main>
+		<main id="main-content" tabindex="-1" class:list={['site-main', { 'site-main--wide': wide, 'site-main--full': full }]} data-pagefind-body><slot /></main>
 		<Footer />
 	</body>
 </html>

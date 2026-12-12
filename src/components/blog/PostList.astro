@@ -1,33 +1,104 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { getCategoryFromEntryId, getCategoryPath, getPostSlug } from '../../categories';
-import FormattedDate from '../FormattedDate.astro';
+import type { Post } from '../../lib/postPresentation';
+import PostCard from './PostCard.astro';
+import Icon from '../Icon.astro';
+
 interface Props {
-  posts: CollectionEntry<'blog'>[];
-  emptyMessage?: string;
+  posts: Post[];
+  title: string;
+  description?: string;
 }
-const { posts, emptyMessage = '这个分类还没有文章。' } = Astro.props;
+const { posts, title, description } = Astro.props;
+const years = [...new Set(posts.map((post) => post.data.pubDate.getUTCFullYear()))];
 ---
-
-{posts.length ? <ul class="post-list">{posts.map((post) => {
-  const category = getCategoryFromEntryId(post.id);
-  return <li>
-    <div class="post-date"><FormattedDate date={post.data.pubDate} compact /></div>
-    <div class="post-entry">
-      <a class="post-title" href={`/blog/${getPostSlug(post.id)}/`}>{post.data.title}</a>
-      <a class="post-category" href={getCategoryPath(category.name)}>{category.name}</a>
+<section class="archive" data-mode="cards">
+  <header>
+    <div class="title">
+      <h1>{title}</h1>
+      <span data-count>{posts.length} 篇</span>
     </div>
-  </li>;
-})}</ul> : <p class="muted">{emptyMessage}</p>}
+    <div class="controls no-print" aria-label="文章视图" data-pagefind-ignore>
+      <button type="button" data-view="cards" aria-pressed="true" title="卡片视图" aria-label="卡片视图" hidden><Icon name="cards" /></button>
+      <button type="button" data-view="list" aria-pressed="false" title="紧凑列表" aria-label="紧凑列表" hidden><Icon name="list" /></button>
+      <a href="/rss.xml" title="订阅 RSS" aria-label="订阅 RSS"><Icon name="rss" /></a>
+    </div>
+  </header>
+  {description && <p class="muted">{description}</p>}
+  <a class="clear" href="/blog/" hidden data-pagefind-ignore><Icon name="tag" size={14} /><span></span><Icon name="close" size={14} /></a>
+  <div data-pagefind-ignore>
+    {years.map((year) =>
+      <section class="archive-year">
+        <h2>{year}</h2>
+        <ul>
+          {posts.filter((post) => post.data.pubDate.getUTCFullYear() === year).map((post) =>
+            <li data-tags={JSON.stringify(post.data.tags)}><PostCard post={post} /></li>
+          )}
+        </ul>
+      </section>
+    )}
+    <p class="muted" id="no-posts" hidden={posts.length > 0}>暂时没有符合条件的文章。</p>
+  </div>
+</section>
 
+<script>
+  const archive = document.querySelector<HTMLElement>('.archive')!;
+  const buttons = archive.querySelectorAll<HTMLButtonElement>('[data-view]');
+  function view(mode: string) {
+    archive.dataset.mode = mode;
+    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+  }
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const mode = button.dataset.view!;
+      view(mode);
+      try { localStorage.setItem('post-layout', mode); } catch { /* Keep the view for this page. */ }
+    });
+  }
+  try { if (localStorage.getItem('post-layout') === 'list') view('list'); } catch { /* Use cards. */ }
+
+  const tag = new URLSearchParams(location.search).get('tag');
+  if (tag) {
+    const clear = archive.querySelector<HTMLAnchorElement>('.clear')!;
+    clear.hidden = false;
+    clear.querySelector('span')!.textContent = tag;
+    let count = 0;
+    for (const entry of archive.querySelectorAll<HTMLElement>('[data-tags]')) {
+      entry.hidden = !JSON.parse(entry.dataset.tags!).includes(tag);
+      if (!entry.hidden) count++;
+    }
+    archive.querySelector('[data-count]')!.textContent = count + ' 篇';
+    archive.querySelector<HTMLElement>('#no-posts')!.hidden = count > 0;
+    for (const year of archive.querySelectorAll<HTMLElement>('.archive-year')) {
+      year.hidden = !year.querySelector('li:not([hidden])');
+    }
+    for (const link of document.querySelectorAll<HTMLElement>('[data-tag]')) {
+      if (link.dataset.tag === tag) link.setAttribute('aria-current', 'true');
+    }
+  }
+</script>
 <style>
-  .post-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
-  li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
-  .post-date { color: var(--text-soft); font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .post-entry { min-width: 0; }
-  .post-title { color: var(--text); text-decoration: none; line-height: 1.65; overflow-wrap: anywhere; }
-  .post-title:hover { color: var(--accent-strong); text-decoration: underline; }
-  .post-category { display: block; margin-top: .1rem; color: var(--text-soft); font-size: .7rem; text-decoration: none; }
-  .post-category:hover { color: var(--accent-strong); }
-  @media (max-width: 480px) { li { grid-template-columns: 5.6rem minmax(0, 1fr); gap: .7rem; } .post-date { font-size: .675rem; } }
+  header, .title, .controls, .controls > *, .clear { display: flex; align-items: center; }
+  header { justify-content: space-between; gap: .65rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .title { gap: .85rem; align-items: baseline; }
+  h1 { margin: 0; }
+  .title span { color: var(--text-soft); font-size: .86rem; }
+  .controls { border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .controls > * { color: var(--text-soft); justify-content: center; width: 2.4rem; height: 2.05rem; }
+  .controls > * + * { border-left: 1px solid var(--border); }
+  .controls > *:hover { background: var(--code); color: var(--text); }
+  .controls > *:focus-visible { outline-offset: -3px; }
+  .controls [aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-strong); }
+  .clear { display: inline-flex; max-width: 100%; gap: .45rem; padding: .2rem .6rem; background: var(--current-bg); color: var(--current); border-radius: 7px; text-decoration: none; font-size: .86rem; overflow-wrap: anywhere; }
+  h2 { display: flex; align-items: center; gap: .75rem; font-weight: 550; font-size: .87rem; color: var(--text-soft); margin: 1.2rem 0 1rem; }
+  h2::after { content: ''; height: 1px; background: var(--border); flex: 1; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.75rem), 1fr)); gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+  [data-mode="list"] ul { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  [data-mode="list"] li { border-bottom: 1px solid var(--border); }
+  .archive-year + .archive-year { margin-top: 3rem; }
+  @media (max-width: 34rem) {
+    .title { gap: .5rem; }
+    h1 { font-size: 1.65rem; }
+    .controls > * { width: 2.15rem; height: 2.2rem; }
+  }
 </style>

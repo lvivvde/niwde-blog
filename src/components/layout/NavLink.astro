@@ -7,12 +7,14 @@ const { href } = Astro.props;
 const normalize = (path: string) => path.replace(/\/+$/, '') || '/';
 const path = normalize(Astro.url.pathname);
 const target = normalize(href);
-const active = path === target || (target !== '/' && path.startsWith(`${target}/`));
+const active = path === target || (target !== '/' && path.startsWith(`${target}/`)) || (target === '/resources' && path === '/ai-course');
 ---
 
 <a href={href} class:list={{ active }} aria-current={active ? 'page' : undefined}><slot /></a>
 
 <style>
-	a { color: var(--text-soft); text-decoration: none; text-underline-offset: .4em; }
-	a:hover, a.active { color: var(--accent-strong); text-decoration: underline; }
+	a { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .6rem; color: var(--text-soft); font-weight: 600; font-size: .92rem; border-radius: 7px; text-decoration: none; white-space: nowrap; }
+	a.active { color: var(--text); }
+	a:hover { background: var(--code); color: var(--text); }
+	@media (max-width: 53rem) { a.active { color: var(--accent-strong); background: var(--accent-soft); } }
 </style>

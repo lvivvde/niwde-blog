@@ -1,0 +1,74 @@
+<div id="search"></div>
+<p id="search-status" class="muted" role="status">正在加载搜索…</p>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('#search')!;
+  const dialog = panel.closest('dialog');
+  const status = document.querySelector('#search-status');
+  const focusInput = () => panel.querySelector<HTMLInputElement>('input')?.focus();
+
+  function initializeSearch() {
+    type PagefindUI = new (options: Record<string, unknown>) => { triggerSearch: (value: string) => void };
+    const ui = (window as typeof window & { PagefindUI?: PagefindUI }).PagefindUI;
+    if (!ui) {
+      if (status) status.textContent = '搜索索引暂时不可用，请稍后重试。';
+      return;
+    }
+    const search = new ui({
+      element: '#search', bundlePath: '/pagefind/', showSubResults: true, showImages: false, resetStyles: false,
+      translations: {
+        placeholder: '搜索文章标题、正文或标签', clear_search: '清除', search_label: '搜索本站',
+        zero_results: '没有找到 “[SEARCH_TERM]” 的结果',
+        many_results: '找到 [COUNT] 个结果', one_result: '找到 1 个结果',
+        load_more: '更多结果', searching: '正在搜索…',
+      },
+    });
+    const full = dialog?.querySelector<HTMLAnchorElement>('#search-filters');
+    if (full) {
+      panel.addEventListener('input', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.type !== 'checkbox') {
+          full.href = '/search/?q=' + encodeURIComponent(event.target.value);
+        }
+      });
+      panel.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('.pagefind-ui__search-clear')) full.href = '/search/';
+      });
+    } else {
+      const query = new URLSearchParams(location.search).get('q');
+      if (query) search.triggerSearch(query);
+    }
+    status?.remove();
+    if (!dialog || dialog.open) focusInput();
+  }
+
+  function loadSearch() {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/pagefind/pagefind-ui.css';
+    const js = document.createElement('script');
+    js.src = '/pagefind/pagefind-ui.js';
+    js.onload = js.onerror = initializeSearch;
+    document.head.append(css, js);
+  }
+
+  if (dialog) {
+    const observer = new MutationObserver(() => {
+      if (dialog.open) {
+        observer.disconnect();
+        loadSearch();
+      }
+    });
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  } else loadSearch();
+</script>
+<style>
+  #search { --pagefind-ui-scale: .86; --pagefind-ui-primary: var(--accent-strong); --pagefind-ui-text: var(--text); --pagefind-ui-background: var(--surface-raised); --pagefind-ui-border: var(--border); --pagefind-ui-tag: var(--code); --pagefind-ui-border-width: 1px; --pagefind-ui-border-radius: 8px; --pagefind-ui-font: var(--font-body); }
+  #search-status { margin: 0; font-size: .875rem; }
+  #search :global(.pagefind-ui__filter-panel) { border: none; margin-inline: 0; padding-inline: 0; }
+  :global(dialog) #search :global(.pagefind-ui__filter-panel) { display: none; }
+  :global(dialog) #search :global(.pagefind-ui__message) { padding-block: .4rem; }
+  #search :global(.pagefind-ui__drawer) { gap: 1.25rem; }
+  #search :global(.pagefind-ui__result-link) { color: var(--accent-strong); font-size: 1rem; }
+  #search :global(.pagefind-ui__result-excerpt) { color: var(--text-soft); overflow-wrap: anywhere; }
+  #search :global(mark) { background: var(--accent-soft); color: var(--accent-strong); }
+</style>

@@ -1,0 +1,114 @@
+---
+import type { ImageMetadata, MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import { getPublishedPosts } from '../lib/posts';
+import Icon from '../components/Icon.astro';
+import PostNav from '../components/blog/PostNav.astro';
+import CategoryNav from '../components/blog/CategoryNav.astro';
+import TableOfContents from '../components/blog/TableOfContents.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: ImageMetadata;
+  headings?: MarkdownHeading[];
+}
+const { title, description, image, headings = [] } = Astro.props;
+const outline = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const posts = await getPublishedPosts();
+const rightLabel = outline.length ? '本文目录' : '分类与标签';
+---
+<BaseLayout title={title} description={description} image={image} full>
+  <div class="reader">
+    <details class="panel library" data-pagefind-ignore>
+      <summary title="文章导航">
+        <Icon name="panel" /><span>文章导航</span><Icon name="down" size={14} />
+      </summary>
+      <div class="panel-content"><PostNav posts={posts} /></div>
+    </details>
+    <details class="panel context" data-pagefind-ignore>
+      <summary title={rightLabel}>
+        <Icon name={outline.length ? 'list' : 'tag'} /><span>{rightLabel}</span><Icon name="down" size={14} />
+      </summary>
+      <div class="panel-content">
+        {outline.length ? <TableOfContents headings={outline} /> : <CategoryNav posts={posts} />}
+      </div>
+    </details>
+    <div class="reading-page"><slot /></div>
+  </div>
+</BaseLayout>
+<script>
+  const panels = document.querySelectorAll<HTMLDetailsElement>('.reader > .panel');
+  const desktop = window.matchMedia('(min-width: 68rem)');
+  function resizePanels() {
+    panels.forEach((panel) => panel.open = desktop.matches);
+    const current = document.querySelector<HTMLElement>('.library a[aria-current="page"]');
+    const list = current?.closest('.panel-content');
+    if (desktop.matches && current && list && current.offsetTop > list.clientHeight) {
+      list.scrollTop = current.offsetTop - list.clientHeight / 2;
+    }
+  }
+  resizePanels();
+  desktop.addEventListener('change', resizePanels);
+  document.addEventListener('click', (event) => {
+    if (desktop.matches || !(event.target instanceof Element)) return;
+    for (const panel of panels) {
+      if (!panel.contains(event.target) || event.target.closest('a')) panel.open = false;
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || desktop.matches || document.querySelector('dialog[open]')) return;
+    for (const panel of panels) {
+      if (!panel.open) continue;
+      panel.open = false;
+      panel.querySelector('summary')?.focus();
+    }
+  });
+</script>
+<style>
+  .reader {
+    --left: clamp(15rem, 21vw, 17.75rem);
+    --right: clamp(13rem, 19.5vw, 17rem);
+    display: grid;
+    grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+    grid-template-areas: "library content context";
+    min-height: calc(100dvh - var(--header-height));
+    max-width: 108rem;
+    margin: auto;
+  }
+  .reading-page { grid-area: content; min-width: 0; width: 100%; max-width: 64rem; margin-inline: auto; padding: 2.3rem clamp(1.75rem, 3.5vw, 3.75rem) 5rem; }
+  .library { grid-area: library; background: var(--rail); border-right: 1px solid var(--border); }
+  .context { grid-area: context; }
+  .panel { position: sticky; top: var(--header-height); height: calc(100dvh - var(--header-height)); padding: 1.65rem 1rem 0; align-self: start; font-size: .875rem; z-index: 4; }
+  .panel > summary { display: flex; align-items: center; gap: .55rem; padding: 0 .55rem; height: 2.55rem; font-weight: 650; border-radius: 7px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(svg:last-child) { margin-left: auto; color: var(--text-soft); }
+  summary:hover { background: var(--code); color: var(--accent-strong); }
+  .library > summary { border: 1px solid var(--border); background: var(--surface); }
+  .panel-content { position: relative; max-height: calc(100dvh - var(--header-height) - 5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; padding: .625rem .25rem 2rem; }
+  @media (min-width: 68rem) {
+    .reader:has(.library:not([open])) { --left: 3.5rem; }
+    .reader:has(.context:not([open])) { --right: 3.5rem; }
+    .panel:not([open]) { padding-inline: .45rem; }
+    .panel:not([open]) summary { justify-content: center; }
+    .panel:not([open]) summary span { position: absolute; clip-path: inset(50%); }
+    .panel:not([open]) summary :global(svg:last-child) { display: none; }
+  }
+  @media (max-width: 67.999rem) {
+    .reader { --anchor-offset: calc(var(--header-height) + 3.75rem); grid-template-columns: 1fr 1fr; grid-template-areas: "library context" "content content"; grid-template-rows: auto 1fr; }
+    .panel { height: auto; background: var(--surface); border: 0; border-bottom: 1px solid var(--border); padding: 0; }
+    .library { border-right: 1px solid var(--border); }
+    .panel > summary, .library > summary { border: none; border-radius: 0; height: 2.7rem; padding: 0 var(--gutter); font-size: .82rem; }
+    .panel[open] { z-index: 5; }
+    .panel[open] > summary { color: var(--accent-strong); background: var(--accent-soft); }
+    .panel[open] summary :global(svg:last-child) { transform: rotate(180deg); }
+    .panel-content { position: absolute; top: 100%; left: 0; width: calc(200% + 1px); max-height: min(65dvh, 32rem); padding: .7rem var(--gutter) 1.25rem; background: var(--surface-raised); border-block: 1px solid var(--border); box-shadow: 0 .8rem 1.5rem rgb(0 0 0 / 9%); }
+    .context .panel-content { left: auto; right: 0; width: 200%; }
+    .reading-page { padding: 1.6rem var(--gutter) 4rem; max-width: 53rem; }
+  }
+  @media print {
+    .reader { display: block; }
+    .panel { display: none; }
+    .reading-page { max-width: none; padding: 0; }
+  }
+</style>

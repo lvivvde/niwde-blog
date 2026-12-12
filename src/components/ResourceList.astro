@@ -1,11 +1,27 @@
 ---
 import { resources } from '../data/resources';
+import Icon from './Icon.astro';
 ---
-<ul class="resource-list">{resources.map((resource) => <li><a href={resource.href}>{resource.title}</a><p>{resource.description}</p></li>)}</ul>
+<ul class="resource-list">
+  {resources.map((resource) => <li>
+    <a href={resource.href}>
+      <Icon name="book" size={21} />
+      <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
+      <Icon name="arrow" size={18} />
+    </a>
+  </li>)}
+</ul>
 <style>
   .resource-list { margin: 0; padding: 0; list-style: none; }
-  li + li { margin-top: 1.25rem; }
-  a { color: var(--text); text-decoration: none; }
-  a:hover { color: var(--accent-strong); text-decoration: underline; }
-  p { margin: .25rem 0 0; color: var(--text-soft); font-size: .8rem; }
+  li + li { margin-top: 1rem; }
+  a { display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.4rem; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 11px; text-decoration: none; }
+  a:hover { border-color: var(--accent); }
+  strong { color: var(--text); font-size: 1.05rem; font-weight: 650; }
+  a:hover strong { color: var(--accent-strong); }
+  p { margin: .2rem 0 0; color: var(--text-soft); font-size: .94rem; }
+  a :global(svg:last-child) { margin-left: auto; }
+  @media (max-width: 34rem) {
+    a { padding: 1.1rem; gap: .8rem; align-items: start; }
+    a :global(svg) { margin-top: .25rem; }
+  }
 </style>

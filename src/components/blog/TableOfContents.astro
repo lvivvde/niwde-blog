@@ -1,19 +1,63 @@
 ---
 import type { MarkdownHeading } from 'astro';
 interface Props { headings: MarkdownHeading[]; }
-const headings = Astro.props.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const { headings } = Astro.props;
 ---
-{headings.length > 0 && <details class="article-toc" data-pagefind-ignore>
-  <summary>目录<span>{headings.length} 节</span></summary>
-  <nav aria-label="文章目录"><ul>{headings.map((heading) => <li class:list={{ nested: heading.depth === 3 }}><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul></nav>
-</details>}
+<nav class="article-toc" aria-label="文章目录">
+  <ul>
+    {headings.map((heading) =>
+      <li class:list={{ nested: heading.depth === 3 }}>
+        <a href={`#${heading.slug}`}>{heading.text}</a>
+      </li>
+    )}
+  </ul>
+</nav>
+
+<script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.article-toc a'));
+  const sections = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  const scroller = links[0]?.closest<HTMLElement>('.panel-content');
+  let active = -1;
+  let scheduled = false;
+
+  function syncOutline() {
+    scheduled = false;
+    const offset = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+    const threshold = offset + (window.matchMedia('(min-width: 68rem)').matches ? 30 : 80);
+    let index = 0;
+    for (const [i, section] of sections.entries()) {
+      if (section && section.getBoundingClientRect().top <= threshold) index = i;
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) index = sections.length - 1;
+    if (active === index) return;
+    links[active]?.removeAttribute('aria-current');
+    active = index;
+    const link = links[index];
+    link?.setAttribute('aria-current', 'location');
+    if (!scroller || !link || !scroller.clientHeight) return;
+    const item = link.getBoundingClientRect();
+    const panel = scroller.getBoundingClientRect();
+    if (item.bottom > panel.bottom || item.top < panel.top) scroller.scrollTop += item.top - panel.top - panel.height / 3;
+  }
+
+  function scheduleSync() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(syncOutline);
+  }
+  if (links.length) {
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync);
+    window.addEventListener('load', scheduleSync);
+    syncOutline();
+  }
+</script>
 <style>
-  .article-toc { margin-bottom: 2rem; padding: .75rem 0; border-block: 1px solid var(--border); font-size: .8rem; }
-  summary { color: var(--text-soft); cursor: pointer; }
-  summary > span { margin-left: .75rem; font-size: .7rem; }
-  nav { margin-top: 1rem; }
-  ul { display: grid; gap: .45rem; margin: 0; padding-left: 1.2rem; list-style: none; }
-  .nested { padding-left: 1rem; }
-  a { color: var(--text-soft); text-decoration: none; }
-  a:hover { color: var(--accent-strong); text-decoration: underline; }
+  ul { position: relative; margin: 0 .1rem 0 .5rem; padding: 0; border-left: 1px solid var(--border); list-style: none; }
+  a { display: block; position: relative; padding: .42rem .4rem .42rem .85rem; font-size: .865rem; color: var(--text-soft); text-decoration: none; line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+  .nested a { padding-left: 1.4rem; font-size: .825rem; }
+  a:hover, a[aria-current] { color: var(--current); }
+  a[aria-current] { font-weight: 600; }
+  a[aria-current]::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--current); }
+  a[aria-current]::after { content: ''; position: absolute; left: -3px; top: calc(50% - 3px); width: 6px; height: 6px; background: var(--current); border-radius: 50%; box-shadow: 0 0 0 3px var(--current-bg); }
 </style>
