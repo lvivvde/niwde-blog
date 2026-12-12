@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第九天"
 description: "斯坦福 CS336 第九天的学习记录。"
 pubDate: 2026-10-31
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -25,7 +26,7 @@ draft: false
 - **GitHub**：提供代码、Issue 和 Pull Request 等内容，但需要处理重复仓库、Fork 和开源许可证。
 - **arXiv、图书与问答网站**：可以补充论文、专业知识、长文本和高质量问答。
 
-“使用整个互联网训练”并不准确。爬虫只能获取允许访问并且能够抓取的内容，动态页面、登录限制、付费墙、`robots.txt` 和服务条款都会限制数据获取。
+Common Crawl 只能覆盖网页的一部分。登录限制、付费墙和依赖脚本渲染的页面，都会影响爬虫实际拿到的内容。`robots.txt` 告诉遵守该协议的爬虫哪些路径可以抓取，它本身不提供访问控制。一个页面能被抓到，也不能由此推断它可以用于任何用途。
 
 #### 从原始内容到训练数据
 
@@ -52,3 +53,4 @@ draft: false
 #### 参考资料
 
 - [Stanford CS336 Lecture 13: Data I](https://github.com/stanford-cs336/lectures/blob/main/lecture_13.py)
+- [RFC 9309 爬虫排除协议](https://www.rfc-editor.org/rfc/rfc9309.html)

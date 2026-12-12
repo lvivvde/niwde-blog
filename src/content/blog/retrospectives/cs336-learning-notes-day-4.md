@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第四天"
 description: "斯坦福 CS336 第四天的学习记录。"
 pubDate: 2026-09-30
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -42,18 +43,18 @@ GPU 会尽量把 `Cᵢⱼ` 的部分和保存在寄存器或共享内存中。�
 
 分块之后，矩阵的行列长度、token 数、batch size 和隐藏维度都会影响硬件利用率。GPU kernel 会把输出划分为固定大小的 tile。如果某个维度不能被 tile 大小整除，边缘仍可能启动一个完整计算块，其中一部分位置没有有效数据，这称为 **tile quantization**。
 
-因此，处理更多数据不一定更慢。把矩阵尺寸调整到更适合 tile 的形状后，原本空闲的位置得到利用，每个 token 的平均成本可能下降，整体吞吐量反而提高。课程中增加几百个 token 后效率提高约 25%，应当理解为特定矩阵形状、kernel 和硬件共同产生的结果。
+我记下了一个“多加一些 token，效率反而提高”的例子。复盘时要分清两个维度。以 [nanoGPT 的配置](https://github.com/karpathy/nanoGPT/blob/master/model.py) 为例，代码把 GPT-2 的词表维度从 50,257 补到 50,304，凑成 64 的倍数。这里补的是矩阵的行数，输入文本并没有变长。这样可能让 kernel 更高效，具体能快多少要看矩阵形状和硬件实测。
 
 我最初把对齐简单理解成矩阵长度最好采用 16 或 32 的倍数。实际上没有一套适用于所有情况的固定数字：它取决于数据类型、GPU 架构、Tensor Core 指令、内存布局和 kernel。FP16 矩阵维度通常以 8 个元素的倍数更高效，而具体 kernel 的 tile 可能是 `128×128`、`256×128` 等更大的形状。
 
-课程中还有一个尺寸略微增加、耗时却接近翻倍的例子。我一开始误以为它使用了第二张 GPU，实际讲的是同一张 GPU 上出现了第二个计算 wave：
+课件还举了一个尺寸略微增加、耗时却接近翻倍的例子。我一开始以为用到了第二张 GPU。其实在这个例子里，假设每个 SM 一次处理一个输出 tile，就能看出同一张卡上为什么需要第二轮计算（wave）。
 
 - 矩阵尺寸为 1792 时，按照 `256×128` 分块，共产生 98 个 tile；
 - 尺寸增加到 1793 后，需要 120 个 tile；
 - 一张 A100 有 108 个 SM，第一轮无法完成全部 120 个 tile；
 - 剩余 12 个 tile 必须在同一张 GPU 上再运行一轮。
 
-第二轮虽然工作很少，却仍增加了一轮执行时间，而且大部分 SM 都处于空闲状态。这称为 **wave quantization**，不涉及第二张显卡，也没有跨 GPU 通信。
+第二轮只有 12 个 tile，大部分 SM 会空着等这轮结束。这称为 **wave quantization**。实际能同时处理多少个 tile，还取决于具体 kernel 的线程块配置、寄存器和共享内存占用。
 
 真正使用第二张 GPU 是另一种情况。如果模型参数、优化器状态、梯度或激活值无法放进单卡显存，或者希望用更多算力加速训练，才需要进行多卡切分。这时会产生 NVLink、PCIe 等互连上的通信和同步成本。
 
@@ -75,12 +76,12 @@ FlashAttention 逐块计算 Attention 时，不能先保存完整分数矩阵再
 
 #### 今天的整体理解
 
-这节课的知识可以串成一条完整路线：GPU 追求并行吞吐量，所以要减少分支发散；计算速度远高于数据搬运速度，所以要合并读取并利用内存层级；为了复用数据，需要进行矩阵分块；分块又要求关注矩阵形状、tile 和 wave；最后，FlashAttention 把分块、融合和 Online Softmax 组合起来，用更少的显存读写完成完整 Attention。
+下次遇到 GPU 利用率低，我会先看同一个 warp 里的线程有没有分支发散，再看访存能不能合并、数据搬进来以后能用几次。即使分块能提高复用率，也要检查边缘 tile 和最后一轮 wave 会空出多少位置。FlashAttention 则让我看到，多算几次缩放，能换来少读写一整张注意力矩阵。
 
 #### 参考资料
 
 - [NVIDIA CUDA Programming Guide：SIMT 与分支发散](https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html)
 - [NVIDIA CUDA Programming Guide：合并全局内存访问](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html)
 - [NVIDIA Matrix Multiplication Background：矩阵分块、维度对齐与量化效应](https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html)
-- [Stanford CS336 Lecture 5：GPU、Tiling 与 Wave Quantization](https://cs336.stanford.edu/spring2025-lectures/nonexecutable/2025%20Lecture%205%20-%20GPUs.pdf)
+- [Stanford CS336 第 5 讲，GPU 与分块计算（第 43～48 页）](https://github.com/stanford-cs336/lectures/blob/main/lecture_05.pdf)
 - [FlashAttention：具有 IO 感知能力的快速、节省显存的精确 Attention](https://arxiv.org/abs/2205.14135)

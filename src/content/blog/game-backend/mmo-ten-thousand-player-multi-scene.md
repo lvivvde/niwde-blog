@@ -2,6 +2,7 @@
 title: "万人同屏 MMO 的一种服务端拆分方案"
 description: "用多逻辑场景、权威实体与镜像体拆分万人战场，并讨论 Linux 多进程、入场均衡、共享状态、ECS/OOP 和故障接管。"
 pubDate: 2026-08-25
+updatedDate: 2026-12-12
 tags: ["MMO", "游戏后端", "C++", "ECS", "Linux", "共享内存"]
 draft: false
 ---
@@ -14,7 +15,7 @@ draft: false
 
 ## 设计基线和开放项
 
-这篇文章将方案分成三种状态，后续详细设计不能把暂定项当成已经验证的结论。
+下面按四种状态记录设计进度，后续详细设计不能把暂定项当成已经验证的结论。
 
 | 状态 | 内容 |
 |---|---|
@@ -53,7 +54,7 @@ ownerSceneId
 ownerEpoch
 ```
 
-`ownerEpoch` 用来隔离迁移前后的旧消息。旧 Scene 即使恢复运行，也不能覆盖新权威实体的状态。
+`ownerEpoch` 是所有权的版本号。接收方在提交时校验它，才能拒绝发往旧权威实体的消息。直接写入共享内存时，仍要单独处理旧进程恢复后继续写的问题。
 
 ## 同机多进程，而不是一个进程十个线程
 
@@ -311,13 +312,15 @@ DirtyRecord
   dirtyMask
 ```
 
-公共槽只允许当前 Authority 写入。写入者先把 `writeSequence` 变成奇数，写入 POD 字段，再以 release 顺序发布偶数序号；读取者使用 acquire 顺序读取并重试变化中的槽。记录里不能放跨进程原始指针，变长数据使用共享 Chunk Handle，并同时校验 Offset、Generation 和长度。
+公共槽只允许当前 Authority 写入。可以借鉴序列计数器的思路，写入期间将 `writeSequence` 置为奇数，完成后再发布偶数。读者只接受前后两次序号相同且为偶数的快照。记录里不能放跨进程原始指针，变长数据使用共享 Chunk Handle，并校验 Offset、Generation 和长度。
+
+**序号校验只能帮助发现读到了一半的记录。** 在 C++ 里，仅给序号加 acquire/release，仍不足以保证对普通字段的并发读写安全，即使事后丢掉快照重读也一样。原型可以先用[进程共享互斥量](https://man7.org/linux/man-pages/man3/pthread_mutexattr_getpshared.3.html)保护复制过程，再压测是否需要无锁方案。若写进程在中途退出，还需要检测并恢复未完成的记录，读者不能永远等着奇数变回偶数。
 
 每个生产 Scene 使用独立的单生产者 Journal，避免多个进程争抢同一个写游标。消费端为每个 Journal 保存自己的 Sequence。Journal 满时覆盖旧 Dirty 通知，不覆盖状态表；消费者检测到序号断层后重新扫描相关分区。奖励、所有权事务和完整热备日志不能复用这种可覆盖机制。
 
 这一组合可以参考几类成熟设计：
 
-- [Linux Seqcount](https://docs.kernel.org/locking/seqlock.html) 的单写者版本校验适合保护无指针、可平凡复制的公共槽；
+- [Linux Seqcount](https://docs.kernel.org/locking/seqlock.html) 展示了单写者版本校验的思路，[C++ 标准委员会关于并发复制的讨论](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p1478r1.html)解释了照搬时的数据竞争问题。
 - [LMAX Disruptor](https://github.com/LMAX-Exchange/disruptor/blob/master/src/docs/asciidoc/en/disruptor.adoc) 的预分配 Ring、单调 Sequence 和批量消费适合 Dirty 通知；
 - [Aeron IPC](https://github.com/aeron-io/aeron/wiki/Transport-Protocol-Specification) 的共享内存帧提交方式可以识别写到一半的记录；
 - [Eclipse iceoryx](https://github.com/eclipse-iceoryx/iceoryx/wiki/Eclipse-iceoryx%E2%84%A2-in-1000-words) 的 Loan/Publish/Take 模式适合万人初始化快照和其他大型不可变批次。
@@ -371,7 +374,7 @@ S-2 个普通 Mirror
 
 热备不应集中在一个 Scene。某个 Scene 拥有的一千个实体，可以将热备分散到其他九个 Scene，避免故障后由单个进程瞬间接管全部负载。
 
-接管流程是：Supervisor 停止旧路由、递增 `ownerEpoch`、热备补齐尚未提交的输入、本地镜像升级为权威实体，最后由 Gateway 将后续输入送到新 Scene。普通负载均衡不迁移在线角色，但故障接管必须保留这条路径。
+普通负载均衡不迁移在线角色。发生故障时，Supervisor 要先隔离旧写入者，让热备根据检查点和日志补齐状态，再切换所有权和输入路由。
 
 每个 Scene 中的实体副本遵循同一套状态机：
 
@@ -389,7 +392,9 @@ Absent
 
 `MirrorCatchingUp` 完成公共快照并追上 Dirty Tail 后才能进入 `Mirror`。`HotShadow` 在公共镜像之外保存完整检查点、已确认输入序号、技能冷却、Buff 和待提交命令。进入 `Promoting` 的前提是热备落后量没有超过接管上限，并且 Supervisor 已经为新所有者取得租约。
 
-所有权切换分成四步：冻结旧路由；确认候选热备可接管；在 Entity Directory 中原子提交新的 `ownerSceneId + ownerEpoch`；安装 Gateway 新路由。目录提交是生效点。旧 Authority 即使继续运行，它携带的旧 `ownerEpoch` 也无法写入公共槽或提交权威事务。
+切换时先冻结旧路由并确认热备可接管，再把新的 `ownerSceneId + ownerEpoch` 原子提交到 Entity Directory，最后安装 Gateway 新路由。目录提交是所有权的生效点，持久化模块也要在提交事务时校验当前所有者和版本。
+
+这里最容易漏掉一种时序。旧 Scene 校验完版本就卡住了，等热备接管之后才恢复，仍可能把手上的旧数据写进原槽。对于同机多进程的方案，复用原槽前可以先确认旧进程已经退出。若要在旧进程仍存活时接管，可以为新版本分配独立的槽，切换目录指向，等旧写入者确实失去写入能力后再回收旧槽。心跳超时只能触发检查，不能证明进程已经停止。
 
 计划迁移可以等待旧 Authority 刷新检查点。崩溃接管无法等待旧进程，需要从最近检查点和输入日志恢复。恢复窗口内允许丢失哪些瞬时表现、必须重放哪些输入、怎样处理已经发出但尚未确认的效果，都要由数据等级决定。
 
@@ -429,7 +434,7 @@ S             Scene 数
 F             逻辑帧频率
 Ma            单个 Authority 常驻内存
 Mm            单个 Mirror 常驻内存
-Mh            单个 Hot Shadow 常驻内存
+Mh            单个 Hot Shadow 的完整常驻内存，含公共镜像部分
 Rd            每秒发生公共变化的实体数
 Bd            单条 Dirty Record 字节数
 Fd            每条变化的平均消费 Scene 数
@@ -437,18 +442,20 @@ Re            每秒跨 Scene Effect 数
 Be            单个 EffectBatch 平均字节数
 ```
 
-内存下界可以先按下面的式子估算：
+假设 `S ≥ 2`，每个实体有 1 个权威副本、1 个完整热备和 `S − 2` 个普通镜像。把预留余量也算进来，容量预算可以先这样估算。
 
 ```text
 Mtotal
   ≈ P*Ma
-  + P*(S-1)*Mm
+  + P*(S-2)*Mm
   + P*Mh
   + Mrings
   + Msnapshots
   + Mindexes
   + Mheadroom
 ```
+
+例如一万人分到十个 Scene，全局有一万个权威实体、一万个完整热备和八万个普通镜像。每个热备都已包含自己的镜像数据，所以普通镜像只计算八万份。
 
 Dirty 通知产生的最低写入流量约为 `Rd * Bd`，消费和状态读取成本还会随 `Fd` 增长。每个 Scene 的镜像空间索引包含接近 `P - P/S` 个对象，通常不能忽略。最终容量受最慢 Scene 的逻辑帧时间、内存带宽和 LLC Miss 限制，不由总 CPU 使用率单独决定。
 

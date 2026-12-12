@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第八天"
 description: "斯坦福 CS336 第八天的学习记录。"
 pubDate: 2026-10-05
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -32,7 +33,7 @@ draft: false
 
 课程首先分析了 MiniCPM 和 DeepSeek 的公开训练方法。
 
-MiniCPM 先使用 **muP（Maximum Update Parametrization）**稳定不同模型宽度下的初始化和参数更新，希望在小模型上找到的学习率等设置可以迁移到大模型。随后固定模型的宽高比例，通过小规模实验拟合合适的 batch size、学习率以及数据量与参数量的比例。
+MiniCPM 先使用 **μP（Maximal Update Parametrization，也写作 muP）** 来调整不同宽度下的初始化和参数更新，希望在小模型上找到的学习率等设置可以迁移到大模型。随后固定模型宽度与深度的比例，通过小规模实验拟合合适的 batch size、学习率以及数据量与参数量的比例。
 
 DeepSeek 没有完全依赖 muP，而是直接训练多组小模型，搜索不同规模下较优的学习率和 batch size，再拟合它们随规模变化的趋势。对于模型大小和数据量之间的取舍，则继续使用类似 Chinchilla 的 IsoFLOP 实验：在相同计算预算下训练不同大小的模型，找出损失最低的配置，然后向更大的预算外推。
 
@@ -83,6 +84,7 @@ muP 的目标是让网络变宽时，模型内部数值仍处在相似的尺度�
 #### 参考资料
 
 - [Stanford CS336 Lecture 11：Scaling - Case Study and Details](https://github.com/stanford-cs336/lectures/blob/main/lecture_11.pdf)
+- [μP 作者提供的实现与说明](https://github.com/microsoft/mup)
 
 ### Evaluation：如何判断模型是否真的“更好”
 
@@ -105,7 +107,7 @@ muP 的目标是让网络变宽时，模型内部数值仍处在相似的尺度�
 
 传统多选题有明确答案，成本低、易复现，但人们通常不会在现实中只让 AI 回答选择题。越接近真实使用的任务，评测越有意义，同时也越难控制变量。
 
-SWE-bench 是一个典型例子。它不只询问一段代码怎么写，而是要求系统理解代码库、定位 Issue、编辑多个文件、运行测试并反复修正。最终结果由测试判断，因此比只评价模型生成的一段代码更接近真实软件开发。不过，测试用例本身是否充分，也会影响评测是否可信。
+SWE-bench 给出一个真实仓库的特定版本和一条 Issue，参评系统提交可以应用到代码库的补丁。评测器应用补丁，运行指定的测试，既检查原来失败的用例是否通过，也检查相关的已有功能有没有回归。Agent 可以自行检索、编辑、跑测试和反复修正，也可能一次就给出只改一处的补丁。评测看的是补丁的效果，具体走几步、改几个文件由系统决定。测试遗漏的需求仍可能被漏判。
 
 课程还提到了 Terminal-Bench、CyBench 和 MLE-Bench，分别关注终端操作、网络安全任务和机器学习工程。这些基准说明，同一个模型在不同真实环境中的表现可能相差很大。
 
@@ -141,3 +143,4 @@ Eval 的作用不是简单地给模型排一个总榜，而是把“这个模型
 
 - [Stanford CS336 Lecture 12：Evaluation](https://github.com/stanford-cs336/lectures/blob/main/lecture_12.py)
 - [SWE-bench：Can Language Models Resolve Real-World GitHub Issues?](https://arxiv.org/abs/2310.06770)
+- [SWE-bench 的补丁评测流程](https://www.swebench.com/SWE-bench/guides/evaluation/)

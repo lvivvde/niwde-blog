@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第十二天"
 description: "从可验证奖励的强化学习、多模态模型到推理系统，记录课程最后三场公开讲座的主要内容与初步理解。"
 pubDate: 2026-11-08
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -22,7 +23,7 @@ draft: false
 
 RLVR 的全称是 Reinforcement Learning from Verifiable Rewards，即“基于可验证奖励的强化学习”。它尝试在可以检查结果的任务上提供更明确的训练信号，例如检查数学答案是否匹配标准答案，或者运行测试判断代码是否正确。
 
-它仍然会更新模型参数，只是奖励的来源有所不同。为了区分前面接触的概念，可以放在一起看：
+RLVR 和 RLHF 描述反馈从哪里来，PPO 和 GRPO 描述怎样利用反馈更新策略。两组概念可以搭配使用。这里把常见的训练信号放在一起比较。
 
 | 方法 | 主要训练信号 | 可以怎样理解 |
 | --- | --- | --- |
@@ -36,11 +37,11 @@ RLVR 的全称是 Reinforcement Learning from Verifiable Rewards，即“基于�
 
 在语言模型中，可以把生成下一个 Token 看成一次动作，把生成回答的方式看成策略。模型生成完整回答后获得奖励，再用训练算法更新参数。
 
-PPO 通常还需要一个价值模型，估计当前状态下预期能获得多少奖励。训练时比较实际结果和预期，判断哪些生成行为比预期更好。这部分会增加显存占用和训练复杂度。
+常见的 PPO 实现会训练一个价值函数（Critic）。它可以和策略共享部分网络，也可以单独实现。比如模型刚写到解题过程的一半，Critic 估计从这个前缀继续写能拿到多少回报。用实际结果和估计值比较，就能判断这次表现比预期好多少。奖励模型或验证器则负责提供评分，这和 Critic 估计预期回报是两项工作。
 
-GRPO 的一个关键简化是：对同一个问题采样多个回答，组成一组，在组内比较奖励，而不再单独训练价值模型。
+GRPO 对同一个问题采样多个回答，用这一组的得分来估计基线，省去了单独训练 Critic 的开销。它仍然需要奖励信号，既可以用验算程序，也可以用训练好的奖励模型。
 
-例如，同一道题生成五个回答，其中两个答对、三个答错。算法可以根据它们相对于同组平均表现的差异，构造“优势”信号，指导参数更新。常见做法还会除以组内奖励的标准差进行归一化。
+假设同一道题生成五个回答，答对得 1 分，答错得 0 分，两份答对、三份答错，组内均分就是 0.4。只减均值时，答对的相对分是 `+0.6`，答错的是 `−0.4`。原始 GRPO 还会按组内奖励的标准差做归一化。这个例子只展示优势信号的来源，最终参数更新还要结合回答中各个 token 的概率。
 
 这里的“分组”是同一个问题生成的一组回答，与 MoE 把 Token 路由给专家不是一回事。如果一组回答的奖励完全相同，单靠这种组内比较就很难得到区分信号。
 
@@ -169,6 +170,8 @@ Parcae 研究的一个重点是训练稳定性。反复循环可能使中间状�
 ### 参考资料
 
 - [Stanford CS336 Lecture 16: Post-training — RLVR](https://github.com/stanford-cs336/lectures/blob/main/lecture_16.pdf)
+- [DeepSeekMath 论文中对 GRPO 的说明](https://arxiv.org/abs/2402.03300)
+- [CS224R 第 1～11 讲中的价值估计与推理训练](/blog/cs224r-learning-notes-1-11/)
 - [Stanford CS336 Lecture 17: Multimodal models](https://github.com/stanford-cs336/lectures/blob/main/lecture_17.py)
 - [Stanford Online: Guest Lecture — Dan Fu](https://www.youtube.com/watch?v=9EEm4iMAF5s)
 - [Hazy Research: Look Ma, No Bubbles!](https://hazyresearch.stanford.edu/blog/2025-05-27-no-bubbles)

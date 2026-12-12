@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第五天"
 description: "斯坦福 CS336 第五天的学习记录。"
 pubDate: 2026-10-02
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -27,21 +28,23 @@ draft: false
 第 7 讲：一张 GPU 不够时，如何让多张 GPU 协作
 ```
 
-**第 6 讲主要讨论 GPU Kernel。**PyTorch 中的一次张量操作，最终需要由 GPU 上的 kernel 执行。CUDA 允许开发者细致控制每个线程做什么；Triton 提供了更高一层的编程方式，主要从线程块和数据块的角度描述计算，再编译成 GPU 能执行的 PTX。课程通过 GeLU、Softmax、行求和和矩阵乘法等例子，继续说明分块、算子融合、共享内存和减少显存读写。
+**第 6 讲主要讨论 GPU Kernel。** 在 NVIDIA GPU 上执行张量计算时，框架可以调用已有的 kernel，也可以把多个操作融合起来生成新的 kernel。CUDA C++ 允许开发者细致控制线程行为，Triton 则常用数据块来表达计算。PTX 是一种虚拟指令集，仍须翻译成目标 GPU 的机器指令。课程用 GeLU、Softmax、行求和和矩阵乘法等例子展示了怎样分块、融合算子和减少显存读写。
 
-可以暂时建立下面这条关系：
+以 NVIDIA 上一条经过 PTX 的编译路径为例。
 
 ```text
 PyTorch 张量操作
     ↓
 框架内置 kernel，或者由编译器生成、自定义 Triton/CUDA kernel
     ↓
-PTX 等较底层指令
+PTX 虚拟指令
     ↓
-GPU 的线程、warp、SM 和内存层级执行
+提前编译或由驱动即时编译，生成目标 GPU 的机器码
+    ↓
+GPU 执行 kernel，访问寄存器、缓存和显存等
 ```
 
-**第 7 讲主要讨论多 GPU 并行。**当模型、优化器状态、梯度和激活值无法放入一张 GPU，或者希望使用更多计算资源缩短训练时间时，就需要把数据或模型切分到多张 GPU。不同切分方法包括数据并行、张量并行、流水线并行，以及 MoE 使用的专家并行。GPU 之间通过 broadcast、all-reduce、all-gather、reduce-scatter、all-to-all 等集合通信操作交换数据。
+**第 7 讲主要讨论多 GPU 并行。** 当模型、优化器状态、梯度和激活值无法放入一张 GPU，或者希望使用更多计算资源缩短训练时间时，就需要把数据或模型切分到多张 GPU。不同切分方法包括数据并行、张量并行、流水线并行，以及 MoE 使用的专家并行。GPU 之间通过 broadcast、all-reduce、all-gather、reduce-scatter、all-to-all 等集合通信操作交换数据。
 
 这一讲可以先建立下面的心智模型：
 
@@ -74,4 +77,6 @@ JAX/XLA 代表另一种使用方式：开发者描述计算和切分策略，由
 #### 参考资料
 
 - [Stanford CS336 Lecture 6：GPU Kernel 与 Triton](https://github.com/stanford-cs336/lectures/blob/main/lecture_06.py)
+- [NVIDIA PTX 指令集说明](https://docs.nvidia.com/cuda/parallel-thread-execution/)
+- [NVIDIA CUDA 编译流程](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html)
 - [Stanford CS336 Lecture 7：多 GPU 并行](https://github.com/stanford-cs336/lectures/blob/main/lecture_07.py)

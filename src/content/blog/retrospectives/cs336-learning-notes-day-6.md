@@ -2,6 +2,7 @@
 title: "CS336 学习记录与复盘：第六天"
 description: "斯坦福 CS336 第六天的学习记录。"
 pubDate: 2026-10-03
+updatedDate: 2026-12-12
 tags: ["CS336", "学习记录", "复盘"]
 draft: false
 ---
@@ -23,30 +24,33 @@ draft: false
 | 并行方式 | 切分对象 | 主要通信 | 主要目的 |
 | --- | --- | --- | --- |
 | 数据并行（DP/DDP） | batch 中的训练样本 | 同步梯度，常用 all-reduce | 增加训练吞吐量 |
-| 分片数据并行（FSDP/ZeRO） | 参数、梯度、优化器状态 | all-gather、reduce-scatter | 降低每张 GPU 的显存占用 |
+| 全分片数据并行（FSDP 全分片模式 / ZeRO-3） | 参数、梯度、优化器状态 | all-gather、reduce-scatter | 降低每张 GPU 的显存占用 |
 | 张量并行（TP） | 一层内部的矩阵或隐藏维度 | 频繁交换激活值和部分结果 | 拆分单层计算与参数 |
 | 流水线并行（PP） | 模型的不同层 | 在阶段之间传递激活值和梯度 | 拆分模型深度 |
-| 序列/上下文并行（SP/CP） | token 序列长度 | 交换 Attention 所需的数据 | 支持更长上下文 |
+| 序列并行（SP，按 Megatron 的叫法） | 沿序列切分归一化、Dropout 等部分的激活 | 配合 TP 做 all-gather 和 reduce-scatter | 减少重复保存的激活 |
+| 上下文并行（CP） | 沿序列切分输入和各层激活 | 注意力计算时跨卡交换 K、V 等数据 | 支持更长的上下文 |
 | 专家并行（EP） | MoE 中的专家 | 根据路由结果执行 all-to-all | 分散大量专家参数与计算 |
 
-**FSDP 通常属于数据并行体系。**普通 DDP 在每张 GPU 上保存完整模型，只拆分 batch，然后同步梯度；FSDP 或 ZeRO 进一步把参数、梯度和优化器状态也切分到不同 GPU。计算某一层时再临时收集所需参数，反向传播后重新分散梯度。因此，FSDP 更准确地说是“带模型状态分片的数据并行”，不一定算作和数据并行完全独立的一维。
+**FSDP 属于数据并行体系。** 普通 DDP 让每张卡保留完整模型，各自处理不同样本。ZeRO 则逐步减少每张卡重复保存的训练状态。第 1 阶段分片优化器状态，第 2 阶段再分片梯度，第 3 阶段才进一步分片模型参数。FSDP 的全分片模式和 ZeRO-3 在这一点上类似，计算到某个模块时临时收集所需参数，反向时再把梯度分散到各张卡。
 
-**张量并行切分的是同一层。**例如一个很大的矩阵乘法可以按行或列拆到多张 GPU，每张卡计算一部分，再合并结果。它在一层之内频繁通信，因此通常需要 NVLink、NVSwitch 等高速互连。
+**张量并行切分的是同一层。** 例如一个很大的矩阵乘法可以按行或列拆到多张 GPU，每张卡计算一部分，再合并结果。它在一层之内频繁通信，因此通常需要 NVLink、NVSwitch 等高速互连。
 
-**流水线并行切分的是模型深度。**例如前几层放在 GPU 0，后几层放在 GPU 1。数据会像流水线一样依次经过各个阶段。为了减少某张 GPU 等待其他阶段的空闲时间，通常还要把 batch 拆成多个 micro-batch，但仍可能出现 pipeline bubble。
+**流水线并行切分的是模型深度。** 例如前几层放在 GPU 0，后几层放在 GPU 1。数据会像流水线一样依次经过各个阶段。为了减少某张 GPU 等待其他阶段的空闲时间，通常还要把 batch 拆成多个 micro-batch，但仍可能出现 pipeline bubble。
 
-**专家并行针对 MoE。**不同专家可以分布在不同 GPU 上，路由器先决定每个 token 应该进入哪些专家，再通过 all-to-all 把 token 的隐藏向量发送到相应设备。专家计算完成后，还要把结果送回原来的 token 位置。它节省了单卡保存全部专家参数的压力，同时带来了较高的跨卡通信成本。
+**专家并行针对 MoE。** 不同专家可以分布在不同 GPU 上，路由器先决定每个 token 应该进入哪些专家，再通过 all-to-all 把 token 的隐藏向量发送到相应设备。专家计算完成后，还要把结果送回原来的 token 位置。它节省了单卡保存全部专家参数的压力，同时带来了较高的跨卡通信成本。
 
-**4D 并行不是一种新的独立算法，而是多种切分方式的组合。**常见组合会同时使用数据、张量、流水线和序列/上下文并行；MoE 模型还可能加入专家并行。训练系统需要根据模型结构、显存容量、GPU 数量和互连带宽，决定每个维度使用多少张 GPU。
+**看 4D 并行时，我先看每一维的设备分组。** 例如 32 张卡可以分成 `2 路数据并行 × 2 个流水线阶段 × 4 路张量并行 × 2 路上下文并行`。这是一个可能的组合。按 Megatron 的定义，配合 TP 使用的 SP 可以直接复用已有的设备组，不能见到一个新缩写就多乘一遍卡数。MoE 还要考虑专家放在哪些设备上。
 
 可以先用一句话记忆这些区别：
 
 ```text
 数据并行切 batch，张量并行切宽度，流水线并行切深度，
-序列并行切长度，专家并行切专家，FSDP 再把数据并行中的模型状态分片。
+SP 切部分激活，CP 分担长上下文，专家并行切专家，FSDP 分片模型状态。
 ```
 
 #### 参考资料
 
 - [Stanford CS336 Lecture 7：并行基础](https://github.com/stanford-cs336/lectures/blob/main/lecture_07.py)
 - [Stanford CS336 Lecture 8：大模型并行训练](https://github.com/stanford-cs336/lectures/blob/main/lecture_08.pdf)
+- [DeepSpeed 的 ZeRO 三个阶段](https://deepspeed.readthedocs.io/en/latest/zero3.html)
+- [Megatron Core 对 SP 与 CP 的区分](https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/features/context_parallel.html)
