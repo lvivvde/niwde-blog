@@ -1,0 +1,3 @@
+{{- $labels := slice .LinkTitle -}}
+{{- range .GetTerms "categories" }}{{ $labels = $labels | append .Title }}{{ end -}}
+{{- return $labels -}}

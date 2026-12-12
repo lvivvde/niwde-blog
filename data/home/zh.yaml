@@ -1,0 +1,20 @@
+sections:
+  - hero
+  - key: posts
+    partial: niwde/recent.html
+  - key: projects
+    partial: niwde/links.html
+  - key: resources
+    partial: niwde/links.html
+
+hero:
+  eyebrow: 游戏后端开发 · C++ / Lua
+  title: Niwde 的技术笔记
+  lead: 游戏后端、AI 开发、项目实验与学习笔记。
+  image: illustrations/workbench.webp
+  media:
+    ratio: 1.1fr 1fr
+    max_width: 540px
+  actions:
+    - { label: 浏览文章, url: /blog/, icon: fa-solid fa-book-open, style: primary }
+    - { label: 我的项目, url: /projects/, icon: fa-solid fa-cube, style: ghost }

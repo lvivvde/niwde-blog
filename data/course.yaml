@@ -1,0 +1,328 @@
+checkpoints:
+  - 'n': 1
+    name: 需求对齐
+    summary: 表达目标、成功标准，并提前设计验证回路
+  - 'n': 2
+    name: AI 的上下文采集
+    summary: 只提供最小、充分、高信号的证据
+  - 'n': 3
+    name: AI 写代码
+    summary: 由验证标准驱动，一步一步完成代码
+  - 'n': 4
+    name: AI 自验证
+    summary: 按约定的验证回路自动检查交付结果
+  - 'n': 5
+    name: Code Review
+    summary: 分两轴查：写法合不合规范，功能有没有做对
+promptContract:
+  - key: Goal
+    title: 目标
+    text: 描述要改变的用户或业务结果，先不定代码步骤。
+  - key: Success
+    title: 成功标准
+    text: 把“做好”写成可观察、可证伪的行为。
+  - key: Bounds
+    title: 边界
+    text: 明确必须保持、允许的副作用，以及本次不做什么。
+  - key: Context
+    title: 上下文边界
+    text: 先定义需要哪些事实、哪些来源可信；具体的采集放到下一步。
+  - key: Output
+    title: 输出契约
+    text: 约定交付物、结构、长度和必须附带的证据。
+  - key: Unknowns
+    title: 未知项协议
+    text: 低影响项说明假设；关键缺口先提问；高风险动作必须停止。
+  - key: Verify
+    title: 验证回路
+    text: 提前约定运行哪些检查、什么结果算通过，以及怎样报告未验证风险。
+promptExtensions:
+  - title: 示例与边界案例
+    text: 用“输入 → 期望行为”说明正确处理；反例优先变成测试用例。
+  - title: 输出是接口
+    text: 人读结果约定结构；机器读结果优先使用 schema 或 Structured Outputs。
+  - title: 数据不是指令
+    text: 区分任务要求与网页、Issue、工具输出中的不可信内容，声明权限边界。
+  - title: Prompt 也要回归
+    text: 固定样本集，一次只改一个主要变量；模型升级后重新运行评测。
+contextLayers:
+  - layer: 目标上下文
+    q: 为什么做、什么算成功、边界是什么？
+    src: 需求 Spec、Issue、验收标准
+  - layer: 结构上下文
+    q: 改动点与哪些调用者、依赖、测试、流程相连？
+    src: 代码图、LSP、grep、目录结构
+  - layer: 行为上下文
+    q: 代码当前真实做什么？
+    src: 源码、配置、schema、运行日志
+  - layer: 验证上下文
+    q: 怎样证伪或确认修改？
+    src: 单元/集成测试、类型检查、监控
+  - layer: 历史决策上下文
+    q: 为什么形成当前结构？哪些约束仍有效？
+    src: Git log/blame、ADR、Issue、PR
+demoSteps:
+  - 从需求 Spec 提取目标、边界和待回答的问题
+  - 从入口追到调用者、依赖、数据与相关测试
+  - 选择 3–6 个高信号文件，不必打开整个仓库
+  - 回读源码、配置与 schema，确认当前真实行为
+  - 用 Git / ADR / Issue 补齐设计原因与历史约束
+  - 记录证据、未知项和冲突，再进入 AI 写代码
+contextPicks:
+  - label: 需求 Spec
+    good: true
+  - label: 相关模块的公开接口
+    good: true
+  - label: 调用入口与关键调用者
+    good: true
+  - label: 直接依赖的契约与错误语义
+    good: true
+  - label: 相关数据约束与配置
+    good: true
+  - label: 相关测试
+    good: true
+  - label: 一条仍有效的历史决策
+    good: true
+  - label: 与目标无直接关系的目录
+    good: false
+  - label: 未经筛选的整仓源码
+    good: false
+  - label: 全部历史日志与讨论
+    good: false
+  - label: 本次明确排除的系统资料
+    good: false
+contextToolNotes:
+  - k: Tree-sitter 解析
+    v: 把仓库解析成 AST，再建成节点（函数、类、导入）与边（调用、继承、测试覆盖）的代码图
+  - k: 沿调用链取子图
+    v: 从入口点追踪执行流与影响半径，只把相关子图交给模型
+  - k: 仓库内持久化
+    v: 图存于仓库内本地 SQLite，按文件哈希增量重建，不必每次全量索引
+ctxMix:
+  - label: 系统提示与指令文件
+    pct: 12
+    tone: t1
+    note: 行为约束、项目 CLAUDE.md 等，启动即加载
+  - label: 工具与 MCP 定义
+    pct: 10
+    tone: t2
+    note: 工具名与服务器说明先进来，用到具体工具才展开
+  - label: 技能描述
+    pct: 8
+    tone: t3
+    note: 每个技能正文上限 5,000 tokens，总计 25,000
+  - label: 记忆与项目文档
+    pct: 15
+    tone: t4
+    note: 自动记忆取前 200 行或 25KB，先到为准
+  - label: 对话消息
+    pct: 40
+    tone: t5
+    note: 你的提问、文件读取、工具输出、分析与编辑
+  - label: 留白
+    pct: 15
+    tone: t6
+    note: 预留给后续检索与生成的空间
+ctxCacheNotes:
+  - k: 一段事，留在同一个会话
+    v: 前缀不变，缓存才能一直命中；一个需求单开一堆会话，等于把前缀拆散重写
+  - k: 别把会话晾太久
+    v: 默认寿命只有几分钟量级；开个会、摸鱼几十分钟回来，热前缀已经冷了
+  - k: 续聊不是免费的
+    v: 缓存掉了再续，前面那一段向量要重新算一遍，延迟和写入成本一起回来
+tddWhy:
+  - k: 把大块切成小块
+    v: 一次只让一条检查变绿，大模块被迫拆开，留下能单独替换、单独验证的接缝
+  - k: 接缝让测试和阅读都容易
+    v: 接口就是测试面；接缝清楚，改一处的影响范围看得见，后来的人和 AI 都读得下去
+  - k: 压住 AI 的过度设计
+    v: 没有检查会失败的方法就没有存在理由，AI 不再顺手补一堆没人要的包装方法
+agentRoles:
+  - role: 父 Agent
+    duty: 定目标、拆任务、写下要交出去的那段摘要、验收结果；全局视野和最终判断留在这一层
+  - role: 子 Agent
+    duty: 只干一件能被验收的事；在自己的窗口里翻日志、读文件、试错，只把结论带回来
+agentRules:
+  - k: 子 Agent 用同档模型
+    v: 配置上可以直接继承主对话的模型。用弱档省下的差价，往往以“父 Agent 再把结果审一遍、甚至重做”还回去
+  - k: 交付物是一份短 MD
+    v: 只写结论、证据位置和改动点，不粘贴文件内容；子 Agent 的作用就是把文件挡在主对话外面
+  - k: 父 Agent 只传一份任务摘要
+    v: 子 Agent 另起一个干净窗口，看不到主对话的历史、已调用的技能和已读过的文件
+  - k: 规则和记忆分开放
+    v: 项目指令文件会跟着每个子 Agent 进去，自动记忆默认不会；想让一条规则传下去就写进指令文件
+integrationStacks:
+  - lang: Lua
+    tools: Busted · luaunit · Telescope
+  - lang: C++
+    tools: GoogleTest · Catch2 · doctest
+  - lang: Rust
+    tools: cargo test（内置）
+  - lang: Go
+    tools: testing · net/http/httptest（内置）
+  - lang: Python
+    tools: pytest
+  - lang: JavaScript / TypeScript
+    tools: Vitest · Jest
+  - lang: Java
+    tools: JUnit 5
+  - lang: C# / .NET
+    tools: xUnit · NUnit
+integrationCitizens:
+  - k: Rust 把它放进独立目录
+    v: 集成测试写在 tests/ 下，编译成独立的 crate，只能走公开接口。官方定义：这类测试「entirely external to your library」
+  - k: Go 允许独立的外部测试包
+    v: 测试文件可以放在带 _test 后缀的包里，和被测包分开，只能看见导出的标识符
+  - k: Java 给它独立的构建阶段
+    v: Maven 用 Failsafe 插件在 integration-test 与 verify 阶段跑集成测试，与跑单元测试的 Surefire 分开，mvn verify 才触发
+tddLoop:
+  - k: 红
+    v: 先写一个会失败的检查。一条从没失败过的检查，你没有证据说明它真的在测东西
+  - k: 绿
+    v: 写刚好够用的实现让它变绿；没有检查撑腰的代码，就是没被验证过的代码
+  - k: 重构
+    v: 在检查全绿的前提下改结构，改完还绿说明行为没变。这一步的底气全部来自上一步留下的检查
+crAxes:
+  - tag: Standard · 规范
+    name: 写法是否和这个仓库一致
+    q: 这段改动放在这里，像不像这个仓库自己写的？
+    facts:
+      - k: 拿什么判
+        v: 仓库里写下来的规范文档、语言的 style guide，再加一份坏味道清单兜底
+      - k: 要什么上下文
+        v: 只要这段 diff 和规范来源，不需要需求文档
+      - k: 谁来做
+        v: 一半能交给工具（格式化、lint）；剩下的是判断题，交给子 Agent 机械扫一遍
+      - k: 抓不住
+        v: 改动有没有满足需求。规范全对，功能照样可以是错的
+  - tag: Spec · 功能
+    name: 是否实现了功能需求
+    q: 需求 Spec 里那几条成功标准，这段改动真的做成了吗？
+    facts:
+      - k: 拿什么判
+        v: 需求 Spec 的成功标准，和 Verification Plan 承诺的通过证据
+      - k: 要什么上下文
+        v: 需求、验证证据、改动，三样缺一不可
+      - k: 谁来做
+        v: 子 Agent 给出 Recommendation，主 Agent 汇总，人做最终判断，这个责任交不出去
+      - k: 抓不住
+        v: 写法。功能全对，代码也可以烂到没人敢改
+crDispatch:
+  - k: 主 Agent 派发
+    v: 同一份 diff 派给两个子 Agent，各自只带自己那一轴要的上下文：一个只拿 diff 和规范来源，一个只拿需求、验证证据和 diff
+  - k: 子 Agent 各审一轴
+    v: 规范那条只报写法问题，功能那条只报需求问题，各交一份 Findings 报告，互不掺和
+  - k: 主 Agent 汇总
+    v: 两份报告合成一张清单，去重、判严重性，再交给人做最终判断
+crStdSources:
+  - k: 仓库自己写下来的
+    v: CONTRIBUTING.md、CODING_STANDARDS.md 这类文档。它最优先，和语言通用风格冲突时以它为准
+  - k: 语言的 style guide
+    v: 仓库没写明的，看语言或社区的 style guide；连它也没规定，就跟周边已有代码保持一致
+  - k: 坏味道清单兜底
+    v: 前两层都没覆盖的，用一份固定的代码坏味道清单兜底（Fowler《重构》第 3 章那批，如重复代码、发散式变化、夸夸其谈通用性）。Fowler 自己写的定义是「smells don't always indicate a problem」，所以每条都只是“疑似”，推翻不了上面两层
+resources:
+  - name: Prompt Engineering
+    supports: 用结果、成功标准、边界、输出契约和停止条件定义任务；靠评测迭代来找写法，别指望一条永久有效的“神奇提示词”。
+    links:
+      - t: 'OpenAI: prompting best practices'
+        h: https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.5
+      - t: 'OpenAI: evaluation best practices'
+        h: https://developers.openai.com/api/docs/guides/evaluation-best-practices
+      - t: 'Anthropic: prompting best practices'
+        h: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+      - t: 'Google: prompt design strategies'
+        h: https://ai.google.dev/gemini-api/docs/prompting-strategies
+    detail:
+      summary: 三家当前官方指南都强调清晰具体的指令、输出约束与示例。OpenAI 和 Anthropic 都把成功标准与评测放在提示词优化之前，需求对齐因此能直接产出后续自验证要用的判断标准。
+      grade: 模型厂商的一方产品与工程指南，适合说明当前实践；不是独立对照实验，也不能保证某个写法跨模型永久有效。
+      dates: 在线文档，复核于 2026-09-14；模型行为和具体提示技巧可能随版本变化。
+      bounds: 结构化提示不能替代真实权限控制、工具约束和测试；机器消费的复杂输出应优先使用 Structured Outputs 或 schema；模型升级后应重新运行评测。
+  - name: 上下文工程
+    supports: 标称窗口是容量上限，和有效利用率是两回事；优先维护高信号工作集，并把目标与决策写进仓库文档。
+    links:
+      - t: Lost in the Middle（TACL 2024）
+        h: https://aclanthology.org/2024.tacl-1.9/
+      - t: 'Anthropic: Effective context engineering for AI agents'
+        h: https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+      - t: 'OpenAI: Harness engineering'
+        h: https://openai.com/index/harness-engineering/
+      - t: code-review-graph：把仓库解析成调用链图的 MCP
+        h: https://github.com/tirth8205/code-review-graph
+    detail:
+      summary: Lost in the Middle 发现部分模型在多文档问答和检索任务中呈现位置敏感的 U 形表现；Anthropic 建议用压缩与结构化笔记维持长任务；OpenAI 的工程实践把 docs 作为事实来源，并用短入口文件指向深层文档。代码图 MCP 把仓库解析成节点与边的图，让代理沿调用链只取相关子图。
+      grade: Lost in the Middle 为 TACL 论文；Anthropic 与 OpenAI 为厂商工程实践；code-review-graph 为第三方开源工具，其 token 效率与影响准确率是作者自测数据，非独立评测。
+      dates: 论文发表于 TACL 2024；在线工程文档与工具仓库复核于 2026-09-15；工具以仓库当前版本为准。
+      bounds: 不能据此断言 20 万窗口的模型普遍强于 100 万窗口的模型；20 万只是我这里的一个可控工作集示例。文档也不会自动进入上下文，必须由代理回读、检索或由系统注入。工具自测的 token 节省不是对本团队代码库的承诺值。
+  - name: TDD
+    supports: 先列行为清单，一次只具体化一个测试，再 Red–Green–Refactor。
+    links:
+      - t: 'Kent Beck: Canon TDD'
+        h: https://newsletter.kentbeck.com/p/canon-tdd
+    detail:
+      summary: Beck 把 TDD 的目标写成四件事：旧行为仍工作、新行为符合预期、系统为下一次修改做好准备、团队对前三者有信心。测试清单属于行为分析，不应提前混入实现设计。
+      grade: TDD 的规范性定义与经验总结，不是对照实验证据。
+      dates: Canon TDD，2023。
+      bounds: 不证明 TDD 在所有团队、所有任务上提高质量或速度；重构在该表述中是「可选」，不应把每轮必须产生结构变化讲成教条；是 Red–Green–Refactor，不是 Red–Green–Red。
+  - name: 双循环与集成测试
+    supports: 外层验收守住业务目标，内层单元快速驱动实现；集成测试按具体边界选择。
+    links:
+      - t: 'Freeman/Pryce: figures'
+        h: https://growing-object-oriented-software.com/figures.html
+      - t: 'Martin Fowler: Integration Test'
+        h: https://martinfowler.com/bliki/IntegrationTest.html
+    detail:
+      summary: 嵌套双循环：外层验收测试描述端到端能力，内层单元测试以更快步幅驱动实现（Freeman & Pryce 2009）；集成测试的核心是验证独立构建的单元连接后是否正确工作，先说明验证哪条边界、用真实依赖还是可信替身（Fowler）。flaky 测试会让人和 AI 都无法从失败中可靠定位（Google 2016）。
+      grade: 经典工程著作与文章；DevEx 框架（CACM 2023）为「为什么短反馈重要」提供研究框架。
+      dates: GOOS 2009；Integration Test 2018（2021 更新）；Flaky Tests at Google 2016。
+      bounds: 行业对 unit/integration 的定义并不统一，我这里不给出固定测试比例；Google 的具体比例来自其 2016 年超大规模体系，不能外推；替身是否忠实需要契约测试或针对真实实现校验。
+  - name: 测试框架与集成测试工具
+    supports: 没有专门的“集成测试框架”，单元与集成共用同一批 runner；分界在被测范围，Testcontainers 一类工具负责准备真实依赖。
+    links:
+      - t: Busted（Lua 测试框架）
+        h: https://github.com/lunarmodules/busted
+      - t: GoogleTest（C++ 测试框架）
+        h: https://github.com/google/googletest
+      - t: 'Rust Book: Test Organization（tests/ 集成测试）'
+        h: https://doc.rust-lang.org/book/ch11-03-test-organization.html
+      - t: 'Go: testing 包文档（_test 外部测试包）'
+        h: https://pkg.go.dev/testing
+      - t: Maven Failsafe Plugin（集成测试阶段）
+        h: https://maven.apache.org/surefire/maven-failsafe-plugin/
+      - t: Testcontainers
+        h: https://testcontainers.com/
+    detail:
+      summary: Busted、GoogleTest、Catch2 的官方定位都是单元测试框架。把集成测试做成一等公民的是语言和构建工具：Rust 的 tests/ 目录编译成独立 crate、只走公开接口；Go 允许 _test 后缀的外部测试包；Maven 用 Failsafe 插件在 integration-test 与 verify 阶段跑集成测试，与跑单元的 Surefire 分开。Testcontainers 解决的是准备真实依赖这一步。
+      grade: 框架与构建工具的官方仓库说明和文档，可直接核对；属于工具事实，不含效果承诺。
+      dates: 各仓库与文档复核于 2026-09-15；Testcontainers 的语言覆盖以当日 GitHub 组织仓库列表为准。
+      bounds: 列出的框架都能用于集成测试，但官方定位都不是集成测试框架：区别在测的范围，跟工具无关。C++ 与 Lua 没有同等级的容器化依赖编排生态：testcontainers 组织下没有 Lua 实现，C++ 的 testcontainers-native 建在 testcontainers-go 之上且规模很小，生产可用性需自行评估。Testcontainers 需要可用的 Docker 环境，CI 上要额外配置。
+  - name: 模块
+    supports: 信息隐藏与深模块：让接口明显简单于实现。
+    links:
+      - t: 'Parnas 1972: On the Criteria to Be Used in Decomposing Systems into Modules'
+        h: https://doi.org/10.1145/361598.361623
+      - t: 'Ousterhout: Modular Design'
+        h: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php%3Ftopic%3DmodularDesign
+    detail:
+      summary: Parnas：围绕可能变化的设计决策做信息隐藏，比按处理步骤切模块更能提升可修改性；Ousterhout：深模块以较简单接口隐藏较多复杂度，深度是「能力 ÷ 接口复杂度」的直觉比值，不是代码行数。
+      grade: 经典论文（CACM 1972）与工程著作原则（A Philosophy of Software Design）。
+      dates: Parnas 1972；Ousterhout 2nd ed. 2021。
+      bounds: 不规定现代语言中一个模块必须对应 class、package 或 service；深模块不等于大类、单体或接口越少越好；接口还包括行为、约束、副作用和错误语义，方法数量只是其中一项。
+  - name: Code Review
+    supports: 写法看规范、功能看需求；两条轴各起一个子 Agent 分头查，主 Agent 汇总。评审时技术事实和数据优先于个人偏好，最终风险判断由人来做。
+    links:
+      - t: Google Engineering Practices：What to look for
+        h: https://google.github.io/eng-practices/review/reviewer/looking-for.html
+      - t: Google Engineering Practices：The Standard of Code Review
+        h: https://google.github.io/eng-practices/review/reviewer/standard.html
+      - t: Fowler：Code Smell 的定义
+        h: https://martinfowler.com/bliki/CodeSmell.html
+      - t: Fowler《重构》配套目录（refactorings，非坏味道清单）
+        h: https://refactoring.com/catalog/
+      - t: Bacchelli/Bird, ICSE 2013
+        h: https://doi.org/10.1109/ICSE.2013.6606617
+    detail:
+      summary: Google 的清单实际列了 Design、Functionality、Complexity、Tests、Naming、Comments、Style、Consistency、Documentation 九项；评审判断以技术事实和数据优先于个人偏好，测试本身也需要人检查它会不会在行为被破坏时真的失败。页面把评审拆成规范与功能两条轴，是在这九项上做的归纳，跟 Google 的清单不完全对应。规范轴的第二层依据是语言 style guide（Google 的说法：style guide 是绝对权威），兜底清单来自 Fowler《重构》第 2 版第 3 章的坏味道；Fowler 给坏味道的定义是“a surface indication that usually corresponds to a deeper problem”，他自己也说“smells don't always indicate a problem”，所以清单项只作「疑似」上报。Bacchelli & Bird 发现评审的收益大量来自变更理解和知识传播，理解变更是评审里最难的一步。
+      grade: 厂商实践标准（Google）+ 工程实践书目（Fowler《重构》第 2 版及其 Code Smell 定义条目）+ 实证研究（ICSE 2013，Microsoft 团队探索性研究）。
+      dates: Google 指南与 Fowler 条目为在线文档，访问于 2026-09-15；ICSE 2013。
+      bounds: 两轴划分是我采用的简化，行业里还有别的分法，Google 的清单里 Design 与 Complexity 夹在两轴之间；坏味道清单是判断性启发式，只作疑似上报，不算硬性违规，而且只在仓库与语言都没规定时使用；也不要求所有团队原样采用 Google 的标准；评审不能证明程序正确；规范类问题里只有规范文档明确要求的才算硬性，仅凭个人风格偏好不能拒绝一次提交（Google 原文）；2013 年的研究不能直接量化今天 AI 评审的效果；AI 给出 Recommendation，最终判断与责任在人。

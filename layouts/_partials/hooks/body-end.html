@@ -1,0 +1,31 @@
+{{ if eq .Path "/ai-course" }}
+<script>
+  let closed;
+  window.addEventListener("beforeprint", () => {
+    closed = document.querySelectorAll(".notes-course details:not([open])");
+    closed.forEach(item => item.open = true);
+  });
+  window.addEventListener("afterprint", () => closed?.forEach(item => item.open = false));
+</script>
+{{ end }}
+{{ if eq .Path "/blog" }}
+<script>
+  // Readers may have saved the previous archive's filtered URL.
+  const tag = new URLSearchParams(location.search).get("tag");
+  if (tag) {
+    const link = [...document.querySelectorAll('[data-td-taxonomy="tags"] a')].find(
+      item => item.firstElementChild?.textContent === tag
+    );
+    if (link) location.replace(link.href + location.hash);
+  }
+</script>
+{{ end }}
+{{ if eq .Path "/search" }}
+<script>
+  // Preserve bookmarked Pagefind queries in the OINK search dialog.
+  window.addEventListener("DOMContentLoaded", () => {
+    const query = new URLSearchParams(location.search).get("q");
+    if (query) window.OinkCommandPalette?.instance?.open(null, query);
+  });
+</script>
+{{ end }}

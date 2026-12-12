@@ -1,6 +1,8 @@
 # 发布现有站点
 
-站点保持单站结构，`npm run build` 生成 `dist/index.html`、文章和搜索索引。服务器继续从 `/srv/niwde-blog/current` 提供文件，沿用现有 Caddy、Cloudflare Tunnel 与签名发布流程。
+Hugo 和 OINK 在构建端生成静态页面、RSS 和中文搜索索引，发布目录仍为 `dist/`。服务器继续从 `/srv/niwde-blog/current` 提供文件，沿用 Caddy、Cloudflare Tunnel 与签名发布流程。服务器无需安装 Hugo 或 Go。
+
+GitHub Actions 使用 Node.js 24 运行与本地相同的构建脚本。脚本按平台下载并校验指定版本的 Hugo 和 Go，主题由 `go.mod`、`go.sum` 锁定。只有文件名带内容指纹的资源适合长时间缓存。更新仓库中的 Caddyfile 不会自动修改服务器配置。
 
 ## 发布
 
@@ -10,7 +12,7 @@
 4. 已提交的版本也可以从 Actions 的 `Build and deploy` 页面手动运行。
 5. 确认构建与发布均成功，再检查线上首页、文章、图片、RSS 和搜索。
 
-文章页面包含 `noindex`，robots.txt 允许搜索引擎读取这一指令。它不是访问控制，已有收录也不会立即消失。
+所有 HTML 页面包含 `noindex`，robots.txt 允许搜索引擎读取这一指令。页面、RSS 和搜索索引都可通过公开链接读取。私密内容请勿发布。
 
 ## 回滚
 

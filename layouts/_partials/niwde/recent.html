@@ -1,0 +1,13 @@
+<section class="td-landing-section notes-recent" aria-labelledby="posts-title">
+  <div class="td-site-container">
+    <div class="notes-title">
+      <h2 id="posts-title">最新文章</h2>
+      <a href="{{ (site.GetPage "/blog").RelPermalink }}">全部文章 <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="td-content-cards td-blog-cards" style="--td-card-columns: 3">
+      {{ range first 3 (partialCached "niwde/posts.html" .) }}
+        {{ partial "shell/blog-card.html" . }}
+      {{ end }}
+    </div>
+  </div>
+</section>

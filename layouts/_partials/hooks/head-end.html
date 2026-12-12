@@ -1,0 +1,16 @@
+{{ if not .IsHome }}
+<link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ (site.Home.OutputFormats.Get "RSS").Permalink }}">
+{{ end }}
+{{ if eq .Kind "404" }}<link rel="canonical" href="{{ "404.html" | absURL }}">{{ end }}
+{{ with resources.Get "fonts/google-sans-code.ttf" | fingerprint }}
+<style>@font-face { font-family: "Google Sans Code"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("{{ .RelPermalink }}") format("truetype"); }</style>
+{{ end }}
+{{ with resources.Get "css/notes.css" | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+{{ end }}
+{{ if eq .Path "/ai-course" }}{{ with resources.Get "css/course.css" | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+{{ end }}{{ end }}
+{{ if hugo.IsProduction }}{{ with os.Getenv "HUGO_CLOUDFLARE_ANALYTICS_TOKEN" }}
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{{ dict "token" . | jsonify }}"></script>
+{{ end }}{{ end }}

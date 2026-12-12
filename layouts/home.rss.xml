@@ -1,0 +1,25 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{{ site.Title }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>{{ site.Params.description }}</description>
+    <language>zh-CN</language>
+    {{ with .OutputFormats.Get "RSS" }}<atom:link href="{{ .Permalink }}" rel="self" type="application/rss+xml"/>{{ end }}
+    {{ range (partialCached "niwde/posts.html" .) }}
+    <item>
+      <title>{{ .Title }}</title>
+      <link>{{ .Permalink }}</link>
+      <guid isPermaLink="true">{{ .Permalink }}</guid>
+      {{- /* Keep midnight UTC for date-only entries in the existing feed. */ -}}
+      {{- $published := .Date -}}
+      {{- if eq (.Date.Format "15:04:05") "00:00:00" -}}
+        {{- $published = time.AsTime (.Date.Format "2006-01-02") "UTC" -}}
+      {{- end }}
+      <pubDate>{{ $published.UTC.Format "Mon, 02 Jan 2006 15:04:05 GMT" }}</pubDate>
+      <description>{{ .Description }}</description>
+      {{ range .GetTerms "tags" }}<category>{{ .Title }}</category>{{ end }}
+    </item>
+    {{ end }}
+  </channel>
+</rss>

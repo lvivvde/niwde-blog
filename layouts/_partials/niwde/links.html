@@ -1,0 +1,19 @@
+{{ $section := site.GetPage .id }}
+<section class="td-landing-section notes-links" aria-labelledby="{{ .id }}-title">
+  <div class="td-site-container">
+    {{ if .page.IsHome }}
+    <div class="notes-title">
+      <h2 id="{{ .id }}-title">{{ $section.Title }}</h2>
+      <a href="{{ $section.RelPermalink }}">全部{{ $section.Title }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {{ else }}
+      <h1 id="{{ .id }}-title">{{ $section.Title }}</h1>
+      <p class="text-muted">{{ $section.Description }}</p>
+    {{ end }}
+    {{ if .page.IsHome }}
+      {{ partial "niwde/link-cards.html" (dict "section" $section "summary" true) }}
+    {{ else }}
+      {{ .page.Content }}
+    {{ end }}
+  </div>
+</section>

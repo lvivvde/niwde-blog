@@ -1,6 +1,6 @@
 # 站点插图
 
-这四张图使用 Codex 内置 imagegen 生成，原始 PNG 转为 WebP 后随站点发布。首页主图保留透明背景。文章与插图的对应关系见 [postPresentation.ts](../../lib/postPresentation.ts)，Markdown 里指定的 `heroImage` 优先。没有配图的文章在列表里使用由文件名生成的 [山景](../../components/blog/Landscape.astro)。
+这四张图使用 Codex 内置 imagegen 生成，原始 PNG 转为 WebP 后随站点发布。首页主图保留透明背景。首页配置见 [zh.yaml](../../../data/home/zh.yaml)，文章与插图的对应关系见 [blog/_index.md](../../content/blog/_index.md)。文章自身的 `images` 字段优先。无配图的卡片与画廊使用从原站保留下来的五种 [山景](../../../static/landscapes/)。
 
 | 文件 | 用途 |
 | --- | --- |

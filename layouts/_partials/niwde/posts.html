@@ -1,0 +1,13 @@
+{{- $posts := (site.GetPage "/blog").RegularPagesRecursive -}}
+{{- range $posts -}}
+  {{- if or (not .Title) (not .Description) .Date.IsZero -}}
+    {{- errorf "%s requires title, description and pubDate" .File.Path -}}
+  {{- end -}}
+  {{- if ne (len (.GetTerms "categories")) 1 -}}
+    {{- errorf "%s must belong to one blog category" .File.Path -}}
+  {{- end -}}
+  {{- if and .Params.tags (not (reflect.IsSlice .Params.tags)) -}}
+    {{- errorf "%s tags must be a list" .File.Path -}}
+  {{- end -}}
+{{- end -}}
+{{- return (partial "shell/blog-pages.html" $posts) -}}

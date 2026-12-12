@@ -1,28 +1,18 @@
 {
   "name": "niwde-blog",
+  "private": true,
   "type": "module",
   "version": "0.0.1",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build && pagefind --site dist && node scripts/verify-site.mjs",
+    "dev": "node scripts/hugo.mjs server --renderToMemory --disableFastRender --baseURL http://127.0.0.1:1313/",
+    "build": "node scripts/hugo.mjs --cleanDestinationDir --printPathWarnings --panicOnWarning && npm run verify",
+    "verify": "node scripts/verify-site.mjs",
+    "preview": "node scripts/hugo.mjs server --environment production --renderToMemory --disableLiveReload --watch=false --baseURL http://127.0.0.1:1313/",
+    "hugo": "node scripts/hugo.mjs",
     "simulate:weighted-random": "python3 scripts/weighted_random/simulate.py",
-    "test:weighted-random": "python3 -m unittest discover -s scripts/weighted_random -p 'test_*.py' -v",
-    "preview": "astro preview",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "@astrojs/mdx": "^7.0.8",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.3",
-    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "@fontsource/chakra-petch": "^5.3.1",
-    "astro": "^7.2.9",
-    "sharp": "^0.35.4"
-  },
-  "devDependencies": {
-    "pagefind": "^1.5.2"
+    "test:weighted-random": "python3 -m unittest discover -s scripts/weighted_random -p 'test_*.py' -v"
   }
 }

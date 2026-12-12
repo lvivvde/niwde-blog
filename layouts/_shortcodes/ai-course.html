@@ -1,0 +1,464 @@
+{{ $course := hugo.Data.course }}
+<article class="ac">
+	<header class="ac-head">
+		<p class="eyebrow">AI 辅助软件开发</p>
+		<h1>AI 编程经验分享</h1>
+		<p class="ac-promise">
+			AI 让代码产生得更快，也让错误产生得更快。对齐、相关上下文、可信反馈，这三件事现在最稀缺。
+		</p>
+		<p class="ac-lead">把它们串起来，就是一条从需求到交付、可以重复使用的工作流。</p>
+	</header>
+
+	<section class="workflow" aria-labelledby="workflow-title">
+		<p class="section-kicker">我的一条主线</p>
+		<h2 id="workflow-title">我的个人编程工作流</h2>
+		<div class="workflow-track">
+			{{ range $course.checkpoints }}
+				<a class="workflow-step" href="#cp{{ .n }}">
+					<span class="step-number">{{ .n }}</span>
+					<strong>{{ .name }}</strong>
+					<small>{{ .summary }}</small>
+				</a>
+			{{ end }}
+		</div>
+	</section>
+
+	<div class="ac-body">
+
+		<section class="ac-sec" id="cp1">
+			<p class="section-number">01</p>
+			<h2>需求对齐</h2>
+			<p class="keyline">对齐没做好，生成得越快，偏差放大得越快。</p>
+			<div class="idea-grid">
+				<div class="idea-card"><span>Why</span><strong>为什么做</strong><p>先建立共同的问题定义。</p></div>
+				<div class="idea-card"><span>Outcome</span><strong>要什么结果</strong><p>用可观察的业务结果描述目标。</p></div>
+				<div class="idea-card"><span>Evidence</span><strong>怎么算完成</strong><p>把成功写成可以验证的标准。</p></div>
+			</div>
+
+			<div class="alignment-part">
+				<p class="part-label">From Prompt to Eval</p>
+				<h3>在动手写代码之前，先把验证回路定下来</h3>
+				<p>把需求 Spec 里的每条成功标准映射成验证方式。这样改提示词就有了可重复的循环，实现完成后 AI 也能按同一份标准自动验证。</p>
+				<ol class="verification-flow">
+					<li><strong>成功标准</strong><span>把结果写成可观察、可证伪的行为</span></li>
+					<li><strong>Verification Plan</strong><span>为每条标准选择单元、集成、静态检查或人工观察</span></li>
+					<li><strong>最终门槛</strong><span>约定全部通过的证据，以及仍需人工判断的风险</span></li>
+				</ol>
+				<ul>
+					<li><strong>双循环</strong>：外层验收/集成测试守住业务目标；内层单元测试快速驱动实现。</li>
+					<li><strong>速度 × 可信度</strong>：反馈要快，也要稳定、可诊断，而且跟当前这次修改相关。</li>
+				</ul>
+			</div>
+
+			<div class="alignment-part">
+				<p class="part-label">继续拓展</p>
+				<h3>从写提示词，走向管理 AI 行为</h3>
+				<div class="prompt-extensions">
+					{{ range $course.promptExtensions }}
+						<div>
+							<strong>{{ .title }}</strong>
+							<p>{{ .text }}</p>
+						</div>
+					{{ end }}
+				</div>
+				<p class="takeaway"><strong>边界：</strong>Prompt Engineering 能约定行为，但不能替代权限控制、真实测试和人的最终判断。</p>
+			</div>
+
+			<div class="spec-block">
+				<p class="part-label">Spec · 对齐的产物</p>
+				<h3>把对齐的结果写成一份 Spec</h3>
+				<p>AI 编程里的提示工程主要做一件事：把目标、成功标准、边界和停止条件写成彼此一致的一份任务契约，也就是需求 Spec 加 Verification Plan。对齐谈完，留下的就是这份文档。</p>
+				<div class="prompt-contract" aria-label="Spec 的七个组成部分">
+					{{ range $course.promptContract }}
+						<div class="contract-card">
+							<span>{{ .key }}</span>
+							<strong>{{ .title }}</strong>
+							<p>{{ .text }}</p>
+						</div>
+					{{ end }}
+				</div>
+				<div class="takeaway"><strong>判断标准：</strong>一份好的 Spec，应该让 AI 知道要交付什么、怎样判断完成，以及信息不足时应该继续、提问还是停止。</div>
+			</div>
+		</section>
+
+		<section class="ac-sec" id="cp2">
+			<p class="section-number">02</p>
+			<h2>AI 的上下文采集</h2>
+				<p class="keyline">上下文工程做的事，是让 AI 逐层找到最相关的证据。</p>
+				<table class="tbl">
+					<thead><tr><th>层次</th><th>要回答的问题</th><th>常见来源</th></tr></thead>
+					<tbody>
+						{{ range $course.contextLayers }}<tr><td><strong>{{ .layer }}</strong></td><td>{{ .q }}</td><td>{{ .src }}</td></tr>{{ end }}
+					</tbody>
+				</table>
+			<div class="context-reality">
+				<p class="part-label">Lost in the Middle · 上下文迷失</p>
+				<h3>同一个窗口里，信息放在哪儿会影响它能不能被用上</h3>
+				<p>《Lost in the Middle》在多文档问答和键值检索任务中发现：相关信息位于开头或结尾时，模型表现通常更好；被埋在长上下文中间时，表现可能明显下降。</p>
+				<div class="position-curve" aria-label="相关信息在上下文不同位置时的典型表现">
+					<div class="position-high"><span>开头</span><strong>较容易被利用</strong></div>
+					<div class="position-low"><span>中间</span><strong>容易迷失</strong></div>
+					<div class="position-high"><span>结尾</span><strong>较容易被利用</strong></div>
+				</div>
+				<p class="evidence-note">这是论文在特定任务与模型上观察到的典型曲线，不代表所有新模型、所有任务都严格如此。</p>
+			</div>
+
+			<div class="window-budget">
+				<div>
+					<p class="part-label">1,000,000 tokens</p>
+					<h3>容量上限</h3>
+					<p>模型最多能接收多少内容。它不保证每个位置、每条信息都被同等可靠地用上。</p>
+				</div>
+				<div class="working-set">
+					<p class="part-label">≤ 200,000 tokens</p>
+					<h3>可控工作集</h3>
+					<p>在同一任务中，精选的高信号内容通常比塞满窗口更可控，也更利于降低延迟、成本和注意力污染。</p>
+				</div>
+			</div>
+			<p class="takeaway"><strong>说明：</strong>这里比的是上下文用量，跟两个模型谁强谁弱无关。20 万也不是通用最佳值，只是「先控制工作集，再按证据扩展」的一个工程示例。</p>
+
+			<div class="ctx-mix">
+				<p class="part-label">Context Budget · 常规上下文里塞了什么</p>
+				<h3>在你开口之前，窗口里已经装了一部分</h3>
+				<p>在你说第一句话之前，代理已经把系统提示、工具定义、技能描述和项目文档装进窗口了。这类工具一般用占比视图把它摊开，下面是典型的构成形态。</p>
+				<div class="ctx-mix-bar" role="img" aria-label="上下文窗口的典型构成：系统提示与指令文件 12%、工具与 MCP 定义 10%、技能描述 8%、记忆与项目文档 15%、对话消息 40%、留白 15%">
+					{{ range $course.ctxMix }}<span class="{{ .tone }}" style="flex: {{ .pct }} 0 0"></span>{{ end }}
+				</div>
+				<ul class="ctx-mix-legend">
+					{{ range $course.ctxMix }}
+						<li>
+							<i class="{{ .tone }}"></i>
+							<b>{{ .label }}</b>
+							<span class="pct">{{ .pct }}%</span>
+							<span class="note">{{ .note }}</span>
+						</li>
+					{{ end }}
+				</ul>
+				<p class="evidence-note">边界：Claude Code 的 <code>/context</code> 会给出“按类别的实时分解”，但官方同时声明其可视化用的是代表性数字（representative numbers）。所以上面的比例是示意，用来理解结构，不是计量结果。</p>
+			</div>
+
+			<div class="ctx-cache">
+				<p class="part-label">Cache · 缓存命中率也是一种编码习惯</p>
+				<h3>写代码的时候，也把缓存命中率算进去</h3>
+				<p>同一个需求，开一堆会话、每个聊两句就晾着，过几十分钟再回来续，热前缀早被卸载了，前面那一段向量得重新算一遍。一段连续的工作留在同一个会话里趁热往下走，前缀一直复用，只算新增部分，又快又便宜。换任务、换话题时开新会话是对的，新任务本来就需要干净的上下文。</p>
+				<ol class="echain">
+					{{ range $course.ctxCacheNotes }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<p class="share-note"><strong>区分：</strong>KV Cache 是模型为这一次请求留下的注意力中间结果，prompt caching 把这段结果跨请求复用。Azure 官方文档说扩展缓存会把 key/value tensors 卸载到 GPU 本地存储，被缓存的就是 KV。</p>
+				<p class="evidence-note">边界：命中按最长公共前缀匹配，前缀改一个字符就从改动处失效。<strong>Anthropic</strong> 默认 5 分钟，可用 <code>cache_control</code> 的 <code>ttl: "1h"</code> 拉到 1 小时；写入按基准输入价的 1.25×（5 分钟）到 2×（1 小时）计费，读取约 0.1×。<strong>Azure OpenAI</strong> 文档称在内存缓存“通常在闲置 5 到 10 分钟后清除，最迟在其最后一次使用后 1 小时内移除”。</p>
+			</div>
+
+			<div class="ctx-steps">
+				<p class="part-label">Steps · 采集顺序</p>
+				<h3>这六个动作按顺序走一遍</h3>
+				<ol class="steps">
+					{{ range $course.demoSteps }}<li>{{ . }}</li>{{ end }}
+				</ol>
+			</div>
+			<div class="context-choice">
+				<div>
+					<h3>需要的高信号上下文</h3>
+					<ul>{{ range where $course.contextPicks "good" true }}<li>{{ .label }}</li>{{ end }}</ul>
+				</div>
+				<div class="noise">
+					<h3>此刻不需要的噪声</h3>
+					<ul>{{ range where $course.contextPicks "good" false }}<li>{{ .label }}</li>{{ end }}</ul>
+				</div>
+			</div>
+			<div class="context-tools">
+				<p class="part-label">Tools · MCP</p>
+				<h3>让代理沿调用链取子图</h3>
+				<p>上下文质量也取决于每次喂进去的是什么。命中一批文件后逐个整文件读入，会把大量无关代码带进窗口；先在图里定位相关节点与调用链，只回读命中的片段，这样才是逐层取证。</p>
+				<ol class="echain">
+					{{ range $course.contextToolNotes }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<p><strong>推荐工具：</strong><a href="https://github.com/tirth8205/code-review-graph" target="_blank" rel="noreferrer">code-review-graph</a> 是一个开源的代码图 MCP，属于“代码图 / 语义索引”这一类工具。它用 Tree-sitter 把仓库解析成 AST，再建成「函数、类、导入」节点与「调用、继承、测试覆盖」边的图，存入仓库内本地 SQLite；代理可以沿调用链从入口点追踪、计算影响半径，并带 token 预算取回最小上下文。</p>
+				<p class="evidence-note">边界：它给出的 token 节省（中位约 65×，区间 36×–376×）与影响准确率是作者自测数据，不是独立评测，也不构成对本仓库的承诺值。</p>
+				<p class="share-note"><strong>小分享：</strong>我用 Codex 时被 <code>rg.exe</code> 坑过一次，它检索文件的时候把我的应用拖到几乎卡死；后来把检索范围收进仓库、并让它优先走代码图 MCP，就再没出现过。</p>
+			</div>
+
+			<div class="context-memory">
+				<p class="part-label">Persistent Context · 持久化上下文</p>
+				<h3>目标不要只活在对话里</h3>
+				<p>长任务频繁触发上下文压缩时，摘要可能遗漏后来才显得重要的细节。把需求 Spec、关键决策、当前进度和验证结果写进仓库文档，让它们成为上下文窗口之外的持久事实来源。</p>
+				<ol class="echain context-chain">
+					<li><strong>需求 Spec</strong><span>目标、成功标准与边界的唯一事实来源</span></li>
+					<li><strong>入口索引</strong><span>用简短说明告诉 AI 文档在哪里、何时读取</span></li>
+					<li><strong>重新装载</strong><span>任务开始、压缩后或目标变化时主动回读</span></li>
+					<li><strong>持续写回</strong><span>同步决策、进度、验证证据与未解决问题</span></li>
+				</ol>
+				<p class="takeaway"><strong>说明：</strong>文档不会自动进入模型上下文；代理得知道路径，在需要时显式读取，或者由系统注入。压缩掉的是对话历史，任务目标本身还在文档里。</p>
+			</div>
+		</section>
+
+		<section class="ac-sec" id="cp3">
+			<p class="section-number">03</p>
+			<h2>AI 写代码</h2>
+			<p class="keyline">代码由验证标准驱动，一次推进一个能够被验证的小步。</p>
+				<p>从需求 Spec 选择一条成功标准，用短循环逐步实现；一次只增加一个需要被证明的行为。</p>
+				<ol class="verification-flow">
+					<li><strong>Red</strong><span>把一条成功标准变成会失败的行为检查</span></li>
+					<li><strong>Green</strong><span>实现让这条检查通过的最小行为</span></li>
+					<li><strong>Refactor</strong><span>在保持行为通过的前提下整理结构与边界</span></li>
+				</ol>
+				<p class="correction"><strong>纠偏：</strong>TDD 不是 Red–Green–Red；测试全绿只说明已声明的检查没有失败，不说明声明完整。</p>
+
+				<div class="tdd-why">
+					<p class="part-label">Why TDD · 为什么要先用测试</p>
+					<h3>测试也在给 AI 划边界</h3>
+					<p>先写测试，除了测试文件，还留下被切小的行为和固定下来的接口。每次只允许一条检查变绿，代码就只能长成“刚好够用”的形状：大模块被迫拆开，块与块之间留下可以单独替换、单独验证的接缝。</p>
+					<ol class="echain">
+						{{ range $course.tddWhy }}
+							<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+						{{ end }}
+					</ol>
+					<div class="tdd-scope">
+						<div>
+							<p class="part-label">Spec 里只要求这些</p>
+							<pre class="codeblock"><code>class Person {
+  constructor(name) { this.name = name }
+  walk() { /* ... */ }
+  eat()  { /* ... */ }
+}</code></pre>
+						</div>
+						<div class="overreach">
+							<p class="part-label">AI 顺手补上的</p>
+							<pre class="codeblock"><code>getAge()        // 没有这个需求
+getBirthday()   // 没有这个需求
+getZodiac()     // 由生日派生
+getHoroscope()  // 再由星座派生</code></pre>
+						</div>
+					</div>
+					<p class="takeaway"><strong>判断标准：</strong>没有一条检查会失败的方法，就不写。写完再做一次“删除测试”：删掉它，如果复杂度是凭空消失的，那它本来就是多余的。</p>
+					<p class="evidence-note">边界：这套约束来自“先写测试 + 只满足当前检查”，跟 TDD 这个词本身无关；也不等于接口越窄越好，或禁止预留扩展点。需求本身没想清楚时，多写几个方法对冲不了不确定性，该补的是需求。</p>
+				</div>
+
+				<div class="agent-orch">
+					<p class="part-label">Orchestration · 多 Agent 编排</p>
+					<h3>父 Agent 定目标、拆任务、验收；子 Agent 只干一件能被验收的事</h3>
+					<p>子 Agent 解决的是一个很具体的问题：有些副任务要翻很多日志、读很多文件，而这些过程性内容你以后不会再引用。让它在自己的窗口里做完，只把结论带回来，主对话就不会被这些东西灌满。</p>
+					<div class="agent-roles">
+						{{ range $course.agentRoles }}
+							<div>
+								<p class="part-label">{{ .role }}</p>
+								<p>{{ .duty }}</p>
+							</div>
+						{{ end }}
+					</div>
+					<ol class="echain">
+						{{ range $course.agentRules }}
+							<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+						{{ end }}
+					</ol>
+					<div class="agent-dag">
+						<p class="part-label">Dependency · 依赖决定谁能同时开工</p>
+						<h4>能并行的是同一层，有依赖的必须等</h4>
+						<p>一个大模块里的方法通常不是平的，而是一张有向图：B、C 依赖 A，D 依赖 B，E 依赖 C。如果五个一起派出去，D 和 E 在 A、B、C 落地之前就得先写，只能按各自对上游的假想，先返回一个占位。</p>
+						<div class="dag-compare">
+							<div class="bad">
+								<p class="part-label">反面 · 一次全派出去</p>
+								<svg class="dag-svg" viewBox="0 0 360 250" role="img" aria-label="反面：A、B、C、D、E 五个同时派出去。A 到 B、A 到 C 是实线箭头；B 到 D、C 到 E 是虚线箭头，D 和 E 是虚线框，表示上游还没写成，只能先按假想返回占位。">
+									<defs>
+										<marker id="dag-head-solid-a" viewBox="0 0 8 8" refX="7.6" refY="4" markerWidth="5.6" markerHeight="5.6" orient="auto">
+											<path class="dag-arrow-head" d="M0.6,0.6 L7.8,4 L0.6,7.4 z" />
+										</marker>
+										<marker id="dag-head-ghost-a" viewBox="0 0 8 8" refX="7.6" refY="4" markerWidth="5.6" markerHeight="5.6" orient="auto">
+											<path class="dag-arrow-head is-ghost" d="M0.6,0.6 L7.8,4 L0.6,7.4 z" />
+										</marker>
+									</defs>
+									<text class="dag-wave-label" x="0" y="127.7">同时派出</text>
+									<path class="dag-edge" d="M176,50 L117.4,104" marker-end="url(#dag-head-solid-a)" />
+									<path class="dag-edge" d="M176,50 L234.6,104" marker-end="url(#dag-head-solid-a)" />
+									<path class="dag-edge is-ghost" d="M113,140 L113,192" marker-end="url(#dag-head-ghost-a)" />
+									<path class="dag-edge is-ghost" d="M239,140 L239,192" marker-end="url(#dag-head-ghost-a)" />
+									<g class="dag-node"><rect x="144" y="18" width="64" height="32" rx="9" /><text x="176" y="39.5">A</text></g>
+									<g class="dag-node"><rect x="81" y="108" width="64" height="32" rx="9" /><text x="113" y="129.5">B</text></g>
+									<g class="dag-node"><rect x="207" y="108" width="64" height="32" rx="9" /><text x="239" y="129.5">C</text></g>
+									<g class="dag-node is-stub"><rect x="81" y="198" width="64" height="32" rx="9" /><text x="113" y="219.5">D</text></g>
+									<g class="dag-node is-stub"><rect x="207" y="198" width="64" height="32" rx="9" /><text x="239" y="219.5">E</text></g>
+								</svg>
+								<p>D、E 的上游还没写成，只能先按假想返回占位值</p>
+							</div>
+							<div class="good">
+								<p class="part-label">正面 · 按依赖分三波</p>
+								<svg class="dag-svg" viewBox="0 0 360 250" role="img" aria-label="正面：按依赖分三波派发。第 1 波只派 A；A 落地后第 2 波同时派 B 和 C；第 3 波派 D 和 E，各自等自己的上游。">
+									<defs>
+										<marker id="dag-head-solid-b" viewBox="0 0 8 8" refX="7.6" refY="4" markerWidth="5.6" markerHeight="5.6" orient="auto">
+											<path class="dag-arrow-head" d="M0.6,0.6 L7.8,4 L0.6,7.4 z" />
+										</marker>
+									</defs>
+									<rect class="dag-wave" x="46" y="10" width="308" height="48" rx="10" />
+									<rect class="dag-wave" x="46" y="100" width="308" height="48" rx="10" />
+									<rect class="dag-wave" x="46" y="190" width="308" height="48" rx="10" />
+									<text class="dag-wave-label" x="0" y="37.7">第 1 波</text>
+									<text class="dag-wave-label" x="0" y="127.7">第 2 波</text>
+									<text class="dag-wave-label" x="0" y="217.7">第 3 波</text>
+									<path class="dag-edge" d="M176,50 L117.4,104" marker-end="url(#dag-head-solid-b)" />
+									<path class="dag-edge" d="M176,50 L234.6,104" marker-end="url(#dag-head-solid-b)" />
+									<path class="dag-edge" d="M113,140 L113,192" marker-end="url(#dag-head-solid-b)" />
+									<path class="dag-edge" d="M239,140 L239,192" marker-end="url(#dag-head-solid-b)" />
+									<g class="dag-node"><rect x="144" y="18" width="64" height="32" rx="9" /><text x="176" y="39.5">A</text></g>
+									<g class="dag-node"><rect x="81" y="108" width="64" height="32" rx="9" /><text x="113" y="129.5">B</text></g>
+									<g class="dag-node"><rect x="207" y="108" width="64" height="32" rx="9" /><text x="239" y="129.5">C</text></g>
+									<g class="dag-node"><rect x="81" y="198" width="64" height="32" rx="9" /><text x="113" y="219.5">D</text></g>
+									<g class="dag-node"><rect x="207" y="198" width="64" height="32" rx="9" /><text x="239" y="219.5">E</text></g>
+								</svg>
+								<p>A 落地再派 B、C；B、C 互不依赖可以同时跑；D、E 各自等自己的上游</p>
+							</div>
+						</div>
+						<p class="dag-legend">实线箭头 = 上游已经落地，可以直接照着写　·　虚线箭头与虚线框 = 上游还没写成，只能先按假想返回占位</p>
+						<p>麻烦在于每个子 Agent 只验证自己那一块：B 的检查不会去测 A，D 的检查也不会去测 B。占位对不对，要等整条链路接起来跑才暴露，那时候五个方法都已经各自写完了。</p>
+						<p class="evidence-note">边界：官方对并行的前提说得很直白：同时派多个子 Agent 只适合「彼此独立」的任务，多步骤流程要用「串行」，一个跑完把结果交给下一个；顺序由父 Agent 掌握，子 Agent 之间不会自己排队。另外前台子 Agent 会阻塞主对话，只有后台的才并行；并发数默认上限 20，超了会直接失败。「按依赖分层派发」是把这套规则落到代码上的做法，属于工程经验，不是官方规定。</p>
+					</div>
+					<p class="share-note"><strong>小分享：</strong>我用 Coze 的时候被它自动长出来的记忆坑过，后来索性关掉了：有些记录写下时是对的，代码改了没人回头改它。还踩过一次更隐蔽的：我要求它“用代码事实说话”，多 Agent 编排一开，这条规则跟着进了子 Agent，结果它只改了一行代码，交付的 MD 却有好几百行，因为它把整个文件抄了进去。规则本身没问题，是它同时被当成了引用依据和输出内容。</p>
+					<p class="evidence-note">边界：子 Agent 默认能拿到项目指令文件（内置的 Explore / Plan 例外），但拿不到父会话的自动记忆，所以“规则传下去了”通常是指令文件在起作用。要它有跨会话的长期记忆得单独配，而这份记忆会随代码变化过期。“用同档模型更省”是经验判断，公开文档只说过并行跑多个子 Agent 会成倍放大 token 用量。各家工具实现不同，以你手上那个为准。</p>
+				</div>
+			</section>
+
+		<section class="ac-sec" id="cp4">
+			<p class="section-number">04</p>
+			<h2>AI 自验证</h2>
+			<p class="keyline">AI 按需求对齐时约定的验证回路，自主运行检查、修正问题，并汇总交付证据。</p>
+			<ol class="validation-grid">
+				<li><strong>运行快速检查</strong><span>单元测试、类型检查、静态检查</span></li>
+				<li><strong>验证真实边界</strong><span>窄集成测试与关键业务旅程</span></li>
+				<li><strong>定位并修正</strong><span>根据失败证据缩小问题范围，再次运行</span></li>
+				<li><strong>汇总交付证据</strong><span>记录通过项、失败项和未验证风险</span></li>
+			</ol>
+			<p class="takeaway"><strong>说明：</strong>验证方式在需求对齐那一步就定好了，AI 拿到的是明确的 Verification Plan，不用到这一步再临时决定怎么验证。</p>
+			<h3>除了测试有没有绿，还要看这三件事</h3>
+			<div class="idea-grid">
+				<div class="idea-card"><span>Behavior</span><strong>行为是否正确</strong><p>逐项核对成功标准与失败路径。</p></div>
+				<div class="idea-card"><span>Boundary</span><strong>真实边界是否成立</strong><p>验证依赖、数据、权限与关键集成。</p></div>
+				<div class="idea-card"><span>Structure</span><strong>修改是否可持续</strong><p>检查接口是否隐藏了内部复杂度与易变决策。</p></div>
+			</div>
+			<p class="correction"><strong>纠偏：</strong>窄集成测试验证具体边界，少量宽系统测试守住关键旅程；不需要固定测试比例。</p>
+
+			<div class="itest">
+				<p class="part-label">Tooling · 各语言怎么跑集成测试</p>
+				<h3>没有“集成测试框架”，分的是测的范围</h3>
+				<p>常被当成集成测试方案的那几个，官方定位都是单元测试框架：Busted 的 README 写的是 “a unit testing framework”，GoogleTest 自称 “Google's C++ test framework”，Catch2 写 “mainly a unit testing framework”。集成测试是测的范围，跟用哪个框架无关：同一个框架，把被测对象从一个函数换成真数据库、真 HTTP、真文件系统，写出来的就是集成测试。</p>
+				<div class="stack-grid">
+					{{ range $course.integrationStacks }}
+						<div class="stack-row"><span>{{ .lang }}</span><strong>{{ .tools }}</strong></div>
+					{{ end }}
+				</div>
+				<h4>有三处把“集成测试”做成了一等公民</h4>
+				<ol class="echain">
+					{{ range $course.integrationCitizens }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<p>为集成测试而生的工具是另一类。集成测试最脏的一步是准备真依赖：起一个真实的 Postgres、Redis 或 Kafka，测完还得收干净。Testcontainers 就做这一件事：用 Docker 起临时实例，测完自动销毁。官方对 Go 版的描述直接写着 “create and clean up container-based dependencies for automated integration/smoke tests”。它有 Java、Go、.NET、Node、Python、Rust、Scala、PHP、Ruby、Elixir、Clojure、Haskell 的实现。</p>
+				<p class="evidence-note">边界：上面这些框架的官方自我定位都是单元或通用测试框架，为集成测试而生的只有 Testcontainers 这一类依赖编排工具。C++ 和 Lua 没有同等级的容器化生态：testcontainers 组织下没有 Lua 实现；C++ 有 testcontainers-native，但它建在 testcontainers-go 之上，仓库规模还小，生产可用性要自己评估。Lua 侧的常见做法是仍然用 Busted 当 runner，去驱动真宿主进程或真依赖服务，并没有一个专门的集成测试框架。换到集成范围之后，跑得慢、失败原因不唯一、依赖环境这些代价都要自己承担，所以我仍然主张窄集成测试。</p>
+			</div>
+
+			<div class="tdd-loop">
+				<p class="part-label">Loop · 红绿重构就是最小的那个回路</p>
+				<h3>红 → 绿 → 重构，转一圈就是一次最小的自验证</h3>
+				<p>AI 写代码那一节里的短循环，是整套自验证里步幅最短的一个回路。</p>
+				<ol class="echain">
+					{{ range $course.tddLoop }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<p>所以 TDD 自带一个验证回路：每往前推一步就立刻知道成没成，不用攒到最后跑一遍才知道。</p>
+				<p class="evidence-note">边界：回路短是它的优点，也是它的边界。红绿重构保证的是“我刚改的东西没坏”，不保证“整个功能能跑”；每一轮的检查只覆盖你写下的那一条断言，跨模块的假设它抓不到。这和 AI 写代码那一节里“每个子 Agent 只验证自己那一块”是同一个形状，所以它替代不了集成测试。</p>
+			</div>
+			</section>
+
+		<section class="ac-sec" id="cp5">
+			<p class="section-number">05</p>
+			<h2>Code Review</h2>
+			<p class="keyline">测试给的是一部分证据，Code Review 判断证据够不够、设计扛不扛得住。</p>
+			<div class="cr-axes-card">
+				<p class="part-label">Scope · 两个维度</p>
+				<h3>Review 分两条轴做：写法合不合规范，功能有没有做对</h3>
+				<p>两条轴要的上下文不一样、判定依据也不一样，所以我的做法是让一个主 Agent 起两个子 Agent：一个只审规范，一个只审功能，各交一份报告回来，主 Agent 汇总。</p>
+				<div class="cr-axes">
+					{{ range $course.crAxes }}
+						<article class="cr-axis">
+							<p class="axis-tag">{{ .tag }}</p>
+							<h4>{{ .name }}</h4>
+							<p class="axis-q">{{ .q }}</p>
+							<ul class="axis-facts">
+								{{ range .facts }}<li><strong>{{ .k }}：</strong>{{ .v }}</li>{{ end }}
+							</ul>
+						</article>
+					{{ end }}
+				</div>
+				<h4>主 Agent 起两个子 Agent，各审一轴</h4>
+				<ol class="echain">
+					{{ range $course.crDispatch }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<h4>规范轴的判定依据有优先级</h4>
+				<ol class="echain">
+					{{ range $course.crStdSources }}
+						<li><strong>{{ .k }}</strong><span>{{ .v }}</span></li>
+					{{ end }}
+				</ol>
+				<p>下面那张卡里的四件事，是功能轴上的展开：目标、证据、边界都落在功能轴上；设计那一项夹在两轴之间，Google 把它单列成 Design，我这边把它放进规范轴，用坏味道清单扫。拆成两个子 Agent 还顺带隔开了上下文：两份报告各说各的，不会再出现「带着规范的结论去审功能」。我配套的 <code>/code-review</code> 就是这个形状：一个主 Agent 起 Standards 与 Spec 两个并行子 Agent，最后把两份报告合起来。</p>
+				<p class="evidence-note">边界：这两条轴是我采用的划分，不是行业唯一分法。Google 的评审清单实际列了九项：Design、Functionality、Complexity、Tests、Naming、Comments、Style、Consistency、Documentation，归拢起来大致落在这两轴上，其中 Design 和 Complexity 夹在中间。另外，规范类问题里只有「规范文档要求」的才是硬性的；Google 写明不能仅凭个人风格偏好就拒绝一次提交。两轴都过，也不等于程序正确。</p>
+			</div>
+			<div class="review-case">
+				<h3>Review 回到需求，检查四件事</h3>
+				<ul class="finding-list">
+					<li><strong>目标：</strong>实现是否真的满足每条成功标准？</li>
+					<li><strong>证据：</strong>测试与验证输出是否真实、充分、可追溯？</li>
+					<li><strong>边界：</strong>兼容性、错误路径、数据与权限风险是否被覆盖？</li>
+					<li><strong>设计：</strong>复杂度和易变决策是否被合适的模块隐藏？</li>
+				</ul>
+			</div>
+			<div class="review-close">
+				<p class="part-label">Evidence Chain · 交付证据链</p>
+				<h4>三份工作件依次咬合，评审核对最后一环</h4>
+				<ol class="echain">
+					<li><strong>需求 Spec</strong><span>目标与成功标准</span></li>
+					<li><strong>Verification Plan</strong><span>验证方法与通过证据</span></li>
+					<li><strong>Code Review</strong><span>核对证据是否闭环</span></li>
+				</ol>
+				<p>AI 系统化扫描，给出 Recommendation；人判断风险，作最终决定。每项 Finding 都要说明失败场景和证据，严重性分 P0–P3。</p>
+			</div>
+			</section>
+
+		<section class="ac-sec views-sec" id="views">
+			<p class="section-number">看法</p>
+			<h2>我的一些看法</h2>
+			<p>讲到这里，说一下我自己的一些理解，不一定对。</p>
+			<ol class="steps">
+				<li>AI 一直在发展，上面讲的这套做法很可能会过时。把这几页当成“当前版本”看：具体招式会变，判断的框架能留得久一些。</li>
+				<li>软件基本功比过去更重要。写代码可以交给 AI，判断代码好坏交不出去：设计、复杂度、边界这些，决定你能不能验收它交回来的东西。可以少写代码，但要多读一些老的、好的书，判断力大多是从那儿来的。</li>
+				<li>learn in doing。现在拿到知识几乎没有门槛，难的是开始动手。别等“准备好了”再开始：挑一件真实的事做起来，边做边补，做完就多一块自己的经验。</li>
+			</ol>
+		</section>
+
+		<section class="ac-sec" id="resources">
+				<p class="section-number">资料</p>
+				<h2>延伸资料</h2>
+				<div class="srcs">
+					{{ range $course.resources }}
+						<div class="src-card">
+							<h4>{{ .name }}</h4>
+							<p class="muted">{{ .supports }}</p>
+							<ul>
+								{{ range .links }}<li><a href="{{ .h }}" target="_blank" rel="noreferrer">{{ .t }}</a></li>{{ end }}
+							</ul>
+							<details class="src-detail">
+								<summary>摘要 · 证据等级 · 版本日期 · 适用边界</summary>
+								<p><strong>摘要：</strong>{{ .detail.summary }}</p>
+								<p><strong>证据等级：</strong>{{ .detail.grade }}</p>
+								<p><strong>版本日期：</strong>{{ .detail.dates }}</p>
+								<p><strong>适用边界：</strong>{{ .detail.bounds }}</p>
+							</details>
+						</div>
+					{{ end }}
+				</div>
+			</section>
+	</div>
+</article>

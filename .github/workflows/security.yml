@@ -30,6 +30,9 @@ jobs:
       - name: Rebuild from lockfile
         run: npm ci && npm run build
 
+      - name: Verify Hugo module checksums
+        run: npm run hugo -- mod verify
+
   production-health:
     runs-on: ubuntu-latest
     timeout-minutes: 5

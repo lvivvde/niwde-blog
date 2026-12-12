@@ -1,0 +1,20 @@
+<div class="td-landing-card-grid" style="--td-columns: {{ len .section.Params.items }}">
+  {{ range .section.Params.items }}
+  <article class="td-landing-card">
+    <div class="td-landing-card__head">
+      <div class="td-landing-card__media"><i class="{{ .icon }}" aria-hidden="true"></i></div>
+      <div class="td-landing-card__heading">
+        <h3><a href="{{ .url }}">{{ .name }}</a></h3>
+        {{ with .stack }}<p class="td-landing-card__meta">{{ . }}</p>{{ end }}
+      </div>
+    </div>
+    <div class="td-landing-card__description">
+      <p>{{ .description }}</p>
+      {{ if not $.summary }}{{ with .details }}
+      <ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+      {{ end }}{{ end }}
+      {{ with .source }}<a href="{{ . }}">GitHub <i class="fa-brands fa-github" aria-hidden="true"></i></a>{{ end }}
+    </div>
+  </article>
+  {{ end }}
+</div>

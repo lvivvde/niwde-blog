@@ -1,6 +1,9 @@
 # build output
 dist/
-# generated types
+.cache/
+resources/_gen/
+.hugo_build.lock
+# Legacy local cache
 .astro/
 
 # dependencies

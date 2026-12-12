@@ -1,0 +1,56 @@
+/* Keep the notebook's natural proportions in OINK's square hero slot. */
+.td-home .td-main .td-site-container { max-width: 76rem; }
+.td-home .td-landing-hero { min-height: 0; }
+.td-home .td-landing-hero__media { aspect-ratio: 3 / 2; transform: none; }
+.td-home .td-landing-hero__eyebrow { text-transform: none; letter-spacing: .09em; font-size: .8rem; }
+.td-home .td-landing-hero__title { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.18; }
+.td-home .td-landing-section { padding-block: clamp(2rem, 3.2vw, 3rem); }
+.td-home .notes-recent .td-blog-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+@media (min-width: 701px) and (max-width: 900px) {
+  .td-home .td-landing-hero > .td-site-container { display: grid; gap: 1rem; }
+  .td-home .td-landing-hero__media { display: block; }
+  .td-home .td-landing-hero__lead { font-size: 1rem; }
+  .td-home .td-landing-hero__actions { gap: .6rem; }
+  .td-home .notes-recent .td-blog-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notes-recent .td-blog-card:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+}
+@media (max-width: 700px) {
+  .td-home .td-landing-hero__title { font-size: clamp(1.85rem, 8.5vw, 2.8rem); margin-bottom: .9rem; }
+  .td-home .td-landing-hero__eyebrow { margin-bottom: 1rem; }
+  .td-home .td-landing-hero__media { display: block; width: min(80%, 20rem); margin: 1.45rem auto 0; }
+  .td-home .td-landing-hero__actions { margin-top: 1.2rem; gap: .6rem; }
+  .td-home .td-landing-button { padding-inline: 1rem; }
+  .td-home .notes-recent .td-blog-cards { grid-template-columns: 1fr; }
+}
+
+/* Reuse the five original landscape palettes only for posts without artwork. */
+:is(.td-blog-card, .td-blog-gallery__item):nth-child(5n+1) { --scene: url(/landscapes/mist.svg); }
+:is(.td-blog-card, .td-blog-gallery__item):nth-child(5n+2) { --scene: url(/landscapes/dusk.svg); }
+:is(.td-blog-card, .td-blog-gallery__item):nth-child(5n+3) { --scene: url(/landscapes/moon.svg); }
+:is(.td-blog-card, .td-blog-gallery__item):nth-child(5n+4) { --scene: url(/landscapes/valley.svg); }
+:is(.td-blog-card, .td-blog-gallery__item):nth-child(5n) { --scene: url(/landscapes/dune.svg); }
+.td-blog-card:not(:has(.td-blog-card__image))::before {
+  content: "";
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--scene) center / cover;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.td-blog-gallery__item.is-missing .td-blog-gallery__placeholder { background: var(--scene) center / cover; }
+.td-blog-gallery__item.is-missing .td-blog-gallery__placeholder i { display: none; }
+
+.notes-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.35rem;
+}
+.notes-title h2 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.notes-title a { font-size: .95rem; text-decoration: none; }
+.notes-title i { margin-left: .25rem; }
+.notes-page { max-width: 50rem; font-size: 1.1rem; line-height: 1.85; }
+.notes-page h1, .notes-links h1 { margin-bottom: 1.25rem; font-weight: 700; }
+.notes-links .td-landing-card__description li { margin-bottom: .6rem; }
+.notes-links .td-landing-card__heading a { text-decoration: none; }
+.notes-links .td-landing-card__heading a:hover { text-decoration: underline; }
+.notes-page img { vertical-align: -.12em; }

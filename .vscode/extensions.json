@@ -1,4 +1,4 @@
 {
-  "recommendations": ["astro-build.astro-vscode", "unifiedjs.vscode-mdx"],
+  "recommendations": ["budparr.language-hugo-vscode", "redhat.vscode-yaml"],
   "unwantedRecommendations": []
 }

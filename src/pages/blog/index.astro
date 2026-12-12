@@ -1,9 +1,0 @@
----
-import ReadingLayout from '../../layouts/ReadingLayout.astro';
-import PostList from '../../components/blog/PostList.astro';
-import { getPublishedPosts } from '../../lib/posts';
-const posts = await getPublishedPosts();
----
-<ReadingLayout title="文章 · Niwde">
-  <PostList title="文章" posts={posts} />
-</ReadingLayout>

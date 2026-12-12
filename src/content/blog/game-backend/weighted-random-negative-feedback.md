@@ -201,7 +201,7 @@ def draw_dynamic_weighted(current_weights, rng, *, selector=None):
 | 有限负反馈 `λ=1` | 300,000 | 300,001 | 399,999 | 6 | 14 |
 | 最大欠账优先 `λ=∞` | 300,000 | 300,000 | 400,000 | 2 | 4 |
 
-![三种策略在固定多类别权重下的最长连出和最长未出](../../../assets/blog/weighted-random/streak-extremes.svg)
+![三种策略在固定多类别权重下的最长连出和最长未出](/blog/weighted-random/streak-extremes.svg)
 
 下面按类别统计最大连续段。`AAAA` 算一个长度为 4 的段，不重复算里面的两个三连窗口。连续未出现包含实验序列的开头和结尾。
 
